@@ -213,6 +213,7 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
 .prg{display:inline-flex;align-items:center;gap:4px;color:var(--mut);font-size:11px}.prg input{width:90px;accent-color:#111}.prg output{min-width:34px;color:#111}.rh{position:absolute;left:50%;top:-14px;width:9px;height:9px;margin-left:-5px;border-radius:50%;background:#fff;border:2px solid #c00;cursor:grab;pointer-events:auto;touch-action:none}.rh:before{content:'';position:absolute;left:2px;top:7px;width:1px;height:6px;background:#c00}
 .pbar .mini.on{background:#111;color:#fff;border-color:#111}
 .pi.shp,.pi.shp:not(.me){background:none;border:none}.pi svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.pi svg *{fill:rgba(230,30,30,.8);stroke:#c00;stroke-width:1;vector-effect:non-scaling-stroke}.pi:not(.me) svg *{fill:rgba(230,30,30,.4);stroke:#e57373}.pi.shp.sel{outline:none;box-shadow:none;filter:drop-shadow(0 0 2px #c00)}.pi .env{position:absolute;left:50%;top:50%;aspect-ratio:1;transform:translate(-50%,-50%);border:1px dashed #c00;border-radius:50%;pointer-events:none}
+.res{grid-template-columns:minmax(0,1fr)!important}.xl{overflow:auto;max-height:calc(100vh - 230px);border:1px solid #d4d4d4;background:#fff}.xl table{border-collapse:collapse;table-layout:fixed;font:12px/1.35 Calibri,Arial,sans-serif;color:#111;width:max-content}.xl th,.xl td{border:1px solid #e1e1e1;padding:3px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;height:20px}.xl thead th{position:sticky;top:0;background:#f3f3f3;color:#666;font-weight:400;text-align:center;z-index:1}.xl .rn{width:38px;background:#f3f3f3;color:#888;text-align:center;font-weight:400;position:sticky;left:0}.xl thead .rn{z-index:2}.xl tr.hd td{font-weight:700;background:#fafafa}.xl td.n{text-align:right}.xtabs{display:flex;gap:2px;align-items:center;margin-top:6px}.xtabs button{border:1px solid #d4d4d4;border-top:none;border-radius:0 0 6px 6px;background:#f3f3f3;padding:4px 12px;font-size:12px}.xtabs button.on{background:#fff;font-weight:600;color:#1d6f42;border-bottom:2px solid #1d6f42}.xtabs .mut{margin-left:12px;font-size:12px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -272,10 +273,10 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
 <section id="vRes" hidden>
   <div class="res">
     <div class="panel">
-      <h2>По залам и зонам</h2>
+      <h2>Предпросмотр Excel</h2>
       <div id="resTable"></div>
     </div>
-    <div class="panel">
+    <div class="panel" hidden>
       <h2>Сводка по оборудованию</h2>
       <div id="sumTable"></div>
     </div>
@@ -1046,21 +1047,17 @@ function rows(){
   }
   return out;
 }
+let resSheet=0;
 function renderRes(){
-  const R=rows();
-  if(!R.length){$('resTable').innerHTML='<p class="mut">Добавьте зоны и расставьте оборудование на вкладке «Расстановка».</p>'}
-  else{
-    let html='<table class="stack"><thead><tr><th>Оборудование</th><th>Описание</th><th>Кол-во</th></tr></thead><tbody>';let lastH=null;
-    for(const r of R){
-      if(r.h!==lastH){const tot=R.filter(x=>x.h===r.h).reduce((s,x)=>s+x.items.reduce((a,i)=>a+i.ns.length,0),0);html+='<tr class="hallrow"><td colspan="3">'+esc(r.h.name)+' · '+tot+' ед.'+(r.h.plan?' · схема: слайд '+r.h.plan:'')+'</td></tr>';lastH=r.h}
-      const t=r.sz||r.z;
-      html+='<tr class="'+(r.sz?'subrow':'zonerow')+'"><td colspan="3">'+(r.sz?'– ':'')+esc(t.name)+(t.slide?' <span class="mut">· слайд '+t.slide+'</span>':'')+'</td></tr>';
-      if(r.items.length)html+=r.items.map(i=>'<tr><td>'+esc(i.e.name)+'</td><td class="mut">'+esc(i.e.model)+'</td><td class="num">'+i.ns.length+'</td></tr>').join('');
-      else if(!r.sz&&!kids(r.z.id).length||r.sz)html+='<tr><td colspan="3" class="mut">Оборудование не выбрано</td></tr>';
-    }
-    $('resTable').innerHTML=html+'</tbody></table>';
-  }
-  $('sumTable').innerHTML='<table><thead><tr><th>Позиция</th><th>Всего</th><th>Расст.</th><th>Своб.</th></tr></thead><tbody>'+S.eq.map(e=>{const u=used(e);return '<tr><td>'+esc(e.name)+'</td><td class="num">'+e.qty+'</td><td class="num">'+u+'</td><td class="num"'+(e.qty-u===0&&e.qty?' style="color:var(--acc)"':'')+'>'+(e.qty-u)+'</td></tr>'}).join('')+'</tbody></table>';
+  const sheets=[['По залам и зонам',flat(),[22,10,28,26,8,44,30,8]],['Сводка',summary(),[30,44,40,8,8,12,10]]];
+  const [nm,aoa,cw]=sheets[resSheet];
+  const L=i=>String.fromCharCode(65+i);
+  let t='<div class="xl"><table><colgroup><col class="rn">'+cw.map(w=>'<col style="width:'+Math.round(w*7.2)+'px">').join('')+'</colgroup><thead><tr><th class="rn"></th>'+cw.map((_,i)=>'<th>'+L(i)+'</th>').join('')+'</tr></thead><tbody>';
+  aoa.forEach((r,ri)=>{t+='<tr'+(ri===0?' class="hd"':'')+'><th class="rn">'+(ri+1)+'</th>'+cw.map((_,ci)=>{const v=r[ci]==null?'':r[ci];return '<td'+(typeof v==='number'?' class="n"':'')+' title="'+esc(String(v))+'">'+esc(String(v))+'</td>'}).join('')+'</tr>'});
+  t+='</tbody></table></div><div class="xtabs">'+sheets.map((s,i)=>'<button data-sh="'+i+'"'+(i===resSheet?' class="on"':'')+'>'+esc(s[0])+'</button>').join('')+'<span class="mut">'+(aoa.length-1)+' строк · так же будет в скачанном файле</span></div>';
+  $('resTable').innerHTML=t;
+  $('resTable').querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{resSheet=+b.dataset.sh;renderRes()});
+  $('sumTable').innerHTML='';
 }
 function flat(){
   const a=[['Зал','Схема зала (слайд)','Зона','Подзона','Слайд','Оборудование','Описание','Кол-во']];
