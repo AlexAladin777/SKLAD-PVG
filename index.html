@@ -201,6 +201,14 @@ tr.zonerow td{background:var(--card)}
 .card .ph{position:relative}.card .spec{position:absolute;top:6px;left:6px;z-index:1;background:#111;color:#fff;font:600 11px/1.5 inherit;padding:1px 7px;border-radius:4px;letter-spacing:.01em}
 .slots{display:flex;flex-wrap:wrap;gap:3px;margin:8px 0 4px;align-items:center}.us{display:inline-block;flex:0 0 auto;width:14px;height:7px;border-radius:2px;background:#fff;box-shadow:inset 0 0 0 1px #c9c9c9;cursor:pointer}.us.me{background:#111;box-shadow:none}.us.ot{background:#a3a3a3;box-shadow:none}.us.hl{box-shadow:none}.us.fr:hover{box-shadow:inset 0 0 0 1px #111}.slots em{font-style:normal;font-size:11px;color:var(--mut);margin-left:2px}.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:12px;color:var(--mut);margin:0 0 10px}.legend span{display:inline-flex;align-items:center;gap:6px}.legend .us{cursor:default}
 #refs.over{outline:2px dashed #111;outline-offset:4px;border-radius:8px}body.dragging #refs .viewer{opacity:.85}
+.viewer.pv{position:relative;display:block;aspect-ratio:auto;overflow:hidden;cursor:default;opacity:1}.viewer.pv img{width:100%;height:auto;display:block;object-fit:fill}
+.pov{position:absolute;inset:0;pointer-events:none}.pi{position:absolute;aspect-ratio:1/var(--hr);min-width:5px;min-height:3px;background:rgba(17,17,17,.55);border:1px solid #111;border-radius:1px;pointer-events:auto;cursor:grab;touch-action:none;display:flex;align-items:center;justify-content:center;overflow:visible}
+.pi.rd{border-radius:50%}.pi:not(.me){background:rgba(150,150,150,.55);border-color:#777}.pi.sel{outline:2px solid #fff;box-shadow:0 0 0 3px #111}.pi span{font-size:9px;color:#fff;white-space:nowrap;pointer-events:none;text-shadow:0 0 2px #000;display:none}.pv:hover .pi span{display:block}
+.ptools{position:absolute;top:6px;right:6px;display:flex;gap:4px}.ptools .mini,.pbar .mini,.pcal .mini{width:auto;padding:2px 8px;background:#fff;border:1px solid var(--line);font-size:11px;height:auto}
+.pcal{position:absolute;left:6px;top:36px;right:6px;background:#111;color:#fff;font-size:12px;padding:6px 8px;border-radius:6px;display:flex;gap:8px;align-items:center;justify-content:space-between}.pcal.soft{background:rgba(255,255,255,.92);color:var(--mut);border:1px solid var(--line);pointer-events:none}
+.pbar{position:absolute;left:6px;bottom:6px;right:6px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:12px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pbar b{font-weight:600;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pbar span{color:var(--mut)}
+#refs.big{position:fixed;left:16px;top:16px;width:min(64vw,1200px);max-height:calc(100vh - 32px);overflow:auto;z-index:40;background:#fff;padding:12px;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.18)}#refs.big .pi span{display:block}
+body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.planbig .card{z-index:auto}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -593,6 +601,122 @@ function refCard(label,idx,auto){
   return '<button class="ref" data-go="'+idx+'">'+label+' <span class="mut">· слайд '+(idx+1)+'</span>'+(s.img?'<img alt="" src="'+esc(s.img)+'">':'<div class="no">'+esc(s.head||'')+'</div>')+'</button>';
 }
 let refMode='zone';
+/* ---------- equipment on the floor plan, at real size ---------- */
+const fm=v=>String(Math.round(v*100)/100).replace('.',',');
+function dimsOf(e){
+  if(e.w>0&&e.d>0)return{w:+e.w,d:+e.d,o:!!e.round,src:'задано'};
+  const t=(e.name+' '+(e.model||'')).toLowerCase(),sp=specOf(e),D=sp&&/"$/.test(sp.l)?sp.s:0,r=(w,d,o)=>({w,d,o:!!o,src:'примерно'});
+  if(/колб/.test(t))return r(.355,.355,1);
+  if(/напольн|кочк/.test(t))return r(.5,.5,1);
+  if(/кран/.test(t))return r(4.4,2);
+  if(/штабелер/.test(t))return r(.6,1.2);
+  if(/табло/.test(t))return r(2.24,.25);
+  if(/sd2100/.test(t))return r(2.1,2.1,1);
+  if(/платформ/.test(t))return r(.5,.5,1);
+  if(/cube|куб/.test(t))return r(1.92,1.92);
+  if(/колонн/.test(t))return r(.8,.8);
+  if(/роборук/.test(t))return r(.4,.4);
+  if(/дым/.test(t))return r(.5,.3);
+  if(/конвейер/.test(t))return r(3,.3);
+  if(/стелаж|стеллаж/.test(t))return r(1,.4);
+  if(/холодильник/.test(t))return r(.6,.65);
+  if(/проектор|пректор|epson|barco|hisense/.test(t))return sp&&sp.s>=10000?r(.5,.45):r(.31,.25);
+  if(/ноутбук/.test(t))return r(.36,.25);
+  if(/планшет|pad|tab\b/.test(t))return r(D?D*.0216:.25,.02);
+  if(/колонк/.test(t))return r(.2,.25);
+  if(/саундбар/.test(t))return r(.9,.1);
+  if(/камер|webcam|brio/.test(t))return r(.1,.03);
+  if(/рамк/.test(t)&&D)return r(D*.0225,.03);
+  if(D&&/телевизор|монитор|дисплей|экран|tv|^\d/.test(t))return r(D*.0221,/телевизор|tv/.test(t)?.08:.06);
+  if(/(^|\s)пк(?![а-яё])|компьютер|ardor|jupiter|msi mag|gaming/.test(t))return r(.2,.45);
+  return r(.4,.4);
+}
+/* metre grid on plan slides: find the line spacing along both axes (they must agree) */
+function detectGrid(img){
+  try{
+    const W=img.naturalWidth,H=img.naturalHeight;if(!W||!H)return 0;
+    const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);
+    const d=g.getImageData(0,0,W,H).data,L=new Float32Array(W*H);
+    for(let i=0,j=0;i<d.length;i+=4,j++)L[j]=d[i]*.299+d[i+1]*.587+d[i+2]*.114;
+    const prof=(n,m,at)=>{const p=new Float32Array(n);for(let a=2;a<n-2;a++){let s=0;for(let b=0;b<m;b++){const v=at(a,b);if(at(a-2,b)-v>12&&at(a+2,b)-v>12)s++}p[a]=s/m}return p};
+    const lag=p=>{const n=p.length;let mean=0;for(const v of p)mean+=v;mean/=n;const x=p.map(v=>v-mean);let e=0;for(const v of x)e+=v*v;e/=n;if(!e)return[0,0];
+      const ac=[];for(let k=12;k<90;k++){let s=0;for(let i=0;i+k<n;i++)s+=x[i]*x[i+k];ac.push(s/(n-k)/e)}
+      const mx=Math.max(...ac);let best=0;for(let i=1;i<ac.length-1;i++)if(ac[i]>=ac[i-1]&&ac[i]>=ac[i+1]&&ac[i]>.75*mx){best=i+12;break}
+      if(best>=48){const h=Math.round(best/2)-12;if(h>0&&Math.max(ac[h-1]||0,ac[h],ac[h+1]||0)>.5*mx)best=Math.round(best/2)}
+      return[best,mx]};
+    const [lx,sx]=lag(prof(W,H,(a,b)=>L[b*W+a])),[ly,sy]=lag(prof(H,W,(a,b)=>L[a*W+b]));
+    if(lx&&ly&&Math.abs(lx-ly)<=Math.max(2,lx*.06)&&sx>.5&&sy>.4)return (lx+ly)/2/W;
+  }catch(e){console.log('grid',e)}
+  return 0;
+}
+const DEF_M=50;
+function planScale(idx){S.scale=S.scale||{};return S.scale[idx]||DEF_M}
+let planCal=null,planBig=false;
+function planHtml(idx,sl){
+  S.pos=S.pos||{};
+  const M=planScale(idx),set=!!(S.scale&&S.scale[idx]);
+  let o='';
+  for(const k in S.pos){const p=S.pos[k];if(p.s!==idx)continue;const a=S.as[k];if(!a){delete S.pos[k];continue}
+    const [eid]=k.split('#'),e=S.eq.find(x=>x.id===eid);if(!e){delete S.pos[k];continue}
+    const dm=dimsOf(e),rot=(p.r||0)%180===90,w=dm.w/M*100,h=dm.d/M*100;
+    const me=curZone&&under(a,curZone);
+    o+='<div class="pi'+(dm.o?' rd':'')+(me?' me':'')+'" data-pk="'+esc(k)+'" style="left:'+(p.x*100)+'%;top:'+(p.y*100)+'%;width:'+w+'%;--hr:'+(dm.d/dm.w)+';transform:translate(-50%,-50%) rotate('+(p.r||0)+'deg)" title="'+esc(e.name+'\n'+fm(dm.w)+' × '+fm(dm.d)+' м ('+dm.src+') · '+zoneName(a))+'"><span>'+esc((specOf(e)||{}).l||'')+'</span></div>';
+  }
+  return '<div class="viewer pv" data-pv="'+idx+'"><img alt="" src="'+esc(sl.img)+'" draggable="false"><div class="pov">'+o+'</div>'+
+    '<div class="ptools"><button class="mini" data-cal title="Задать масштаб по отрезку известной длины">'+(set?(S.scaleSrc&&S.scaleSrc[idx]==='grid'?'Сетка 1 м · ':'Масштаб: ')+String(Math.round(M*10)/10).replace('.',',')+' м по ширине':'Задать масштаб')+'</button><button class="mini" data-big title="Развернуть план">'+(planBig?'Свернуть':'⤢ Крупнее')+'</button></div>'+
+    (planCal?'<div class="pcal">'+(planCal.a?'Отметьте вторую точку':'Отметьте начало отрезка известной длины, например угол клетки сетки')+' <button class="mini" data-calx>Отмена</button></div>':(!set?'<div class="pcal soft">Сетку на плане найти не удалось, масштаб примерный. Нажмите «Задать масштаб» и отметьте одну клетку.</div>':''))+'</div>';
+}
+function bindPlan(r,idx){
+  const pv=r.querySelector('.pv');if(!pv)return;
+  const ov=pv.querySelector('.pov'),img=pv.querySelector('img');
+  S.gridTried=S.gridTried||{};
+  if(!(S.scale&&S.scale[idx])&&!S.gridTried[idx]){const run=()=>{S.gridTried[idx]=1;const f=detectGrid(img);if(f){S.scale=S.scale||{};S.scaleSrc=S.scaleSrc||{};S.scale[idx]=1/f;S.scaleSrc[idx]='grid';persist();renderRefs();toast('Масштаб взят по метровой сетке: клетка = 1 м')}};if(img.complete&&img.naturalWidth)setTimeout(run,0);else img.addEventListener('load',run,{once:true})}
+  const frac=ev=>{const b=img.getBoundingClientRect();return{x:(ev.clientX-b.left)/b.width,y:(ev.clientY-b.top)/b.height,b}};
+  pv.querySelector('[data-big]').onclick=()=>{planBig=!planBig;renderRefs()};
+  pv.querySelector('[data-cal]').onclick=()=>{planCal={idx};renderRefs()};
+  const cx=pv.querySelector('[data-calx]');if(cx)cx.onclick=()=>{planCal=null;renderRefs()};
+  img.onclick=ev=>{
+    if(!planCal)return;const f=frac(ev);
+    if(!planCal.a){planCal.a=f;renderRefs();return}
+    const a=planCal.a,dx=(f.x-a.x),dy=(f.y-a.y)*(f.b.height/f.b.width),dist=Math.hypot(dx,dy);planCal=null;
+    if(dist<.005){toast('Точки слишком близко');renderRefs();return}
+    ask('Длина отрезка',[['Сколько метров между точками? (клетка сетки обычно 1 м)','1','m']],v=>{const m=parseFloat(String(v.m).replace(',','.'));if(!(m>0)){toast('Нужно число метров');renderRefs();return}S.scale=S.scale||{};S.scale[idx]=m/dist;S.scaleSrc=S.scaleSrc||{};S.scaleSrc[idx]='hand';persist();renderRefs();toast('Масштаб задан: '+String(Math.round(m/dist*10)/10).replace('.',',')+' м по ширине плана')},()=>renderRefs());
+  };
+  ov.querySelectorAll('.pi').forEach(el=>{
+    el.onpointerdown=ev=>{
+      if(ev.button!==0)return;ev.preventDefault();ev.stopPropagation();
+      const k=el.dataset.pk,p=S.pos[k],b=img.getBoundingClientRect(),sx=ev.clientX,sy=ev.clientY,ox=p.x,oy=p.y;let moved=false;
+      el.setPointerCapture(ev.pointerId);
+      el.onpointermove=m=>{const dx=(m.clientX-sx)/b.width,dy=(m.clientY-sy)/b.height;if(Math.abs(m.clientX-sx)+Math.abs(m.clientY-sy)>3)moved=true;p.x=Math.min(1,Math.max(0,ox+dx));p.y=Math.min(1,Math.max(0,oy+dy));el.style.left=p.x*100+'%';el.style.top=p.y*100+'%'};
+      el.onpointerup=()=>{el.onpointermove=null;el.onpointerup=null;if(moved)persist();else{selPi=selPi===k?null:k;renderRefs()}};
+    };
+  });
+  if(selPi&&S.pos[selPi]){
+    const el=ov.querySelector('[data-pk="'+CSS.escape(selPi)+'"]');
+    if(el){el.classList.add('sel');const tb=document.createElement('div');tb.className='pbar';const [eid]=selPi.split('#'),e=S.eq.find(x=>x.id===eid),dm=dimsOf(e);
+      tb.innerHTML='<b>'+esc(e.name)+'</b><span>'+fm(dm.w)+' × '+fm(dm.d)+' м</span><button class="mini" data-prot>Повернуть</button><button class="mini" data-psz>Размер</button><button class="mini" data-pdel>Убрать с плана</button>';
+      pv.appendChild(tb);
+      tb.querySelector('[data-prot]').onclick=()=>{const p=S.pos[selPi];p.r=((p.r||0)+90)%360;persist();renderRefs()};
+      tb.querySelector('[data-pdel]').onclick=()=>{delete S.pos[selPi];selPi=null;persist();renderRefs()};
+      tb.querySelector('[data-psz]').onclick=()=>editDims(eid);
+    }
+  }
+}
+let selPi=null;
+function editDims(eid){const e=S.eq.find(x=>x.id===eid),dm=dimsOf(e);ask('Габариты на плане, м',[['Ширина, м',fm(dm.w),'w'],['Глубина, м',fm(dm.d),'d']],v=>{const w=parseFloat(String(v.w).replace(',','.')),d=parseFloat(String(v.d).replace(',','.'));if(w>0&&d>0){e.w=w;e.d=d;persist();renderRefs()}else toast('Нужны числа больше нуля')})}
+/* drop a card or unit onto the plan */
+function dropOnPlan(d,ev,idx){
+  const pv=document.querySelector('.pv');if(!pv)return false;const img=pv.querySelector('img'),b=img.getBoundingClientRect();
+  const x=(ev.clientX-b.left)/b.width,y=(ev.clientY-b.top)/b.height;if(x<0||y<0||x>1||y>1)return false;
+  const e=S.eq.find(q=>q.id===d.e);if(!e)return true;S.pos=S.pos||{};
+  let n=d.n;
+  if(!n){for(let i=1;i<=e.qty;i++){const k=key(e.id,i),a=S.as[k];if(a&&under(a,curZone)&&!(S.pos[k]&&S.pos[k].s===idx)){n=i;break}}}
+  if(!n){for(let i=1;i<=e.qty;i++)if(!S.as[key(e.id,i)]){n=i;break}}
+  if(!n){toast('Свободных единиц «'+e.name+'» нет');return true}
+  const k=key(e.id,n);if(!S.as[k]||!under(S.as[k],curZone))S.as[k]=curZone;
+  S.pos[k]={s:idx,x,y,r:(S.pos[k]&&S.pos[k].r)||0};selPi=k;
+  renderTree();renderEq();persist();toast(e.name+' → на плане');return true;
+}
 function renderRefs(){
   const r=$('refs');const z=S.zones.find(z=>z.id===curZone);const t=z?topOf(z.id):null;
   if(!slides.length){r.hidden=true;return}
@@ -607,10 +731,14 @@ function renderRefs(){
   const idx=showZone?zi:hp;const sl=idx!=null?slides[idx]:null;
   const seg=t?'<div class="seg" role="tablist"><button role="tab" data-rm2="zone" aria-selected="'+showZone+'">Слайд зоны</button><button role="tab" data-rm2="map" aria-selected="'+(!showZone)+'">'+(zplan?'Планировка зоны':'Карта зала')+'</button></div>':'<div class="seg"><span class="mut">Карта зала</span></div>';
   const nav=showZone&&pg.length>1?'<span class="snav"><button class="mini" data-zv="-1" aria-label="Предыдущий слайд зоны">‹</button>'+(pos<0?'–':pos+1)+' / '+pg.length+'<button class="mini" data-zv="1" aria-label="Следующий слайд зоны">›</button></span>':'';
-  r.innerHTML='<div class="vhead">'+seg+nav+'</div>'+(sl?'<button class="viewer" data-go="'+idx+'" aria-label="Открыть крупно">'+(sl.img?'<img alt="" src="'+esc(sl.img)+'">':'<span class="mut">'+esc(sl.head||'')+'</span>')+'</button>':'<div class="viewer"><span class="mut">Слайд не найден</span></div>');
+  const isPlan=!showZone&&sl&&sl.img&&!!curZone;
+  r.innerHTML='<div class="vhead">'+seg+nav+'</div>'+(isPlan?planHtml(idx,sl):sl?'<button class="viewer" data-go="'+idx+'" aria-label="Открыть крупно">'+(sl.img?'<img alt="" src="'+esc(sl.img)+'">':'<span class="mut">'+esc(sl.head||'')+'</span>')+'</button>':'<div class="viewer"><span class="mut">Слайд не найден</span></div>');
   r.hidden=false;
   r.querySelectorAll('[data-rm2]').forEach(b=>b.onclick=()=>{refMode=b.dataset.rm2;renderRefs()});
   r.querySelectorAll('[data-zv]').forEach(b=>b.onclick=()=>{const c=pos<0?0:pos;zView[t.id]=(c+(+b.dataset.zv)+pg.length)%pg.length;renderRefs()});
+  r.classList.toggle('big',!!(isPlan&&planBig));
+  document.body.classList.toggle('planbig',!!(isPlan&&planBig));
+  if(isPlan)bindPlan(r,idx);
   r.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const i=+b.dataset.go,x=slides[i];if(document.body.classList.contains('work')){$('lbB').innerHTML=x.img?'<img alt="Слайд '+(i+1)+'" src="'+esc(x.img)+'">':'<div class="txt">'+esc(x.text||'')+'</div>';$('lb').showModal()}else goSlide(i)});
 }
 function renderPres(){
@@ -866,7 +994,7 @@ function setQty(eid,v){
 }
 function editEq(eid){
   const e=S.eq.find(e=>e.id===eid);
-  ask('Позиция оборудования',[['Наименование',e.name,'n'],['Описание / модель',e.model,'m'],['Количество, шт.',String(e.qty),'q']],v=>{if(v.n.trim())e.name=v.n.trim();e.model=v.m.trim();renderAll();persist();if(String(e.qty)!==v.q.trim())setQty(eid,v.q)},null,()=>{ask('Удалить «'+e.name+'»'+(used(e)?' и убрать '+used(e)+' шт. из зон':'')+'?',[],()=>{for(let i=1;i<=e.qty;i++)delete S.as[key(eid,i)];S.eq=S.eq.filter(x=>x!==e);renderAll();persist()})});
+  ask('Позиция оборудования',[['Наименование',e.name,'n'],['Описание / модель',e.model,'m'],['Количество, шт.',String(e.qty),'q'],['Габариты на плане, м (ширина × глубина)',e.w>0?(String(e.w)+' × '+String(e.d)).replace(/\./g,','):'','g']],v=>{if(v.n.trim())e.name=v.n.trim();e.model=v.m.trim();{const g=String(v.g||'').replace(/,/g,'.').match(/([\d.]+)\s*[×xх*]\s*([\d.]+)/i);if(g){e.w=+g[1];e.d=+g[2]}else if(!String(v.g||'').trim()){delete e.w;delete e.d}}renderAll();persist();if(String(e.qty)!==v.q.trim())setQty(eid,v.q)},null,()=>{ask('Удалить «'+e.name+'»'+(used(e)?' и убрать '+used(e)+' шт. из зон':'')+'?',[],()=>{for(let i=1;i<=e.qty;i++)delete S.as[key(eid,i)];S.eq=S.eq.filter(x=>x!==e);renderAll();persist()})});
 }
 $('bAddEq').onclick=()=>ask('Новая позиция',[['Наименование','','n'],['Модель / примечание','','m'],['Количество','1','q']],v=>{const n=v.n.trim();if(!n)return;S.eq.push({id:'e'+uid(),name:n,model:v.m.trim(),qty:Math.max(0,parseInt(v.q)||0)});renderAll();persist()});
 $('eqSearch').oninput=renderEq;$('eqGroup').onchange=renderEq;
@@ -965,7 +1093,7 @@ function renderAll(){renderPres();renderFound();renderTree();renderEq();if(!$('v
 {const R=$('refs');
 R.addEventListener('dragover',ev=>{if(!drag||!curZone)return;ev.preventDefault();ev.dataTransfer.dropEffect='copy';R.classList.add('over')});
 R.addEventListener('dragleave',ev=>{if(!R.contains(ev.relatedTarget))R.classList.remove('over')});
-R.addEventListener('drop',ev=>{if(!drag||!curZone)return;ev.preventDefault();R.classList.remove('over');document.body.classList.remove('dragging');const d=drag;drag=null;placeUnit(d.e,d.n,curZone,d.from)});}
+R.addEventListener('drop',ev=>{if(!drag||!curZone)return;ev.preventDefault();R.classList.remove('over');document.body.classList.remove('dragging');const d=drag;drag=null;const pv=R.querySelector('.pv');if(pv&&dropOnPlan(d,ev,+pv.dataset.pv))return;placeUnit(d.e,d.n,curZone,d.from)});}
 addEventListener('dragend',()=>{document.body.classList.remove('dragging');setTimeout(()=>drag=null,0)});
 addEventListener('claude:export',e=>e.detail.setRows('#resTable',flat().slice(1).map(r=>({'Зал':r[0],'Схема зала (слайд)':String(r[1]),'Зона':r[2],'Подзона':r[3],'Слайд':String(r[4]),'Оборудование':r[5],'Модель':r[6],'Кол-во':String(r[7])}))));
 window.claude?.hot?.ready?window.claude.hot.ready(()=>boot()):boot();
