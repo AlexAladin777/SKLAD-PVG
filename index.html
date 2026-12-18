@@ -660,7 +660,7 @@ function planHtml(idx,sl){
     const [eid]=k.split('#'),e=S.eq.find(x=>x.id===eid);if(!e){delete S.pos[k];continue}
     const dm=dimsOf(e),rot=(p.r||0)%180===90,w=dm.w/M*100,h=dm.d/M*100;
     const me=curZone&&under(a,curZone);
-    o+='<div class="pi'+(dm.o?' rd':'')+(me?' me':'')+'" data-pk="'+esc(k)+'" style="left:'+(p.x*100)+'%;top:'+(p.y*100)+'%;width:'+w+'%;--hr:'+(dm.d/dm.w)+';transform:translate(-50%,-50%) rotate('+(p.r||0)+'deg)" title="'+esc(e.name+'\n'+fm(dm.w)+' × '+fm(dm.d)+' м ('+dm.src+') · '+zoneName(a))+'"><span>'+esc((specOf(e)||{}).l||'')+'</span></div>';
+    o+='<div class="pi'+(dm.o?' rd':'')+(me?' me':'')+'" data-pk="'+esc(k)+'" style="left:'+(p.x*100)+'%;top:'+(p.y*100)+'%;width:'+w+'%;--hr:'+(dm.d/dm.w)+';transform:translate(-50%,-50%) rotate('+(p.r||0)+'deg)" title="'+esc(e.name+'\n'+fm(dm.w)+' × '+fm(dm.d)+' м ('+dm.src+') · '+fullName(a))+'"><span>'+esc((specOf(e)||{}).l||'')+'</span></div>';
   }
   return '<div class="viewer pv" data-pv="'+idx+'"><img alt="" src="'+esc(sl.img)+'" draggable="false"><div class="pov">'+o+'</div>'+
     '<div class="ptools"><button class="mini" data-cal title="Задать масштаб по отрезку известной длины">'+(set?(S.scaleSrc&&S.scaleSrc[idx]==='grid'?'Сетка 1 м · ':'Масштаб: ')+String(Math.round(M*10)/10).replace('.',',')+' м по ширине':'Задать масштаб')+'</button><button class="mini" data-big title="Развернуть план">'+(planBig?'Свернуть':'⤢ Крупнее')+'</button></div>'+
@@ -890,6 +890,7 @@ $('bAddHall').onclick=()=>ask('Новый зал',[['Название','Зал '
 
 /* ---------- equipment ---------- */
 const key=(eid,n)=>eid+'#'+n;
+function fullName(zid){const z=S.zones.find(z=>z.id===zid);if(!z)return'';const hl=S.halls.find(x=>x.id===z.hallId);return (hl?hl.name+' / ':'')+zoneName(zid)}
 function zoneName(zid){const z=S.zones.find(z=>z.id===zid);if(!z)return'';const p=z.parent?S.zones.find(x=>x.id===z.parent):null;return (p?p.name+' / ':'')+z.name}
 function used(e){let n=0;for(let i=1;i<=e.qty;i++)if(S.as[key(e.id,i)])n++;return n}
 function inZone(eid,zid){const e=S.eq.find(x=>x.id===eid);let n=0;if(e)for(let i=1;i<=e.qty;i++)if(S.as[key(eid,i)]===zid)n++;return n}
@@ -936,7 +937,7 @@ function slotsHtml(e){
   const cz=S.zones.find(z=>z.id===curZone),max=24,n=Math.min(e.qty,max);let o='';
   for(let i=1;i<=n;i++){
     const a=S.as[key(e.id,i)];let cls='fr',st='',tt='Свободна';
-    if(a){const z=S.zones.find(x=>x.id===a);tt=z?zoneName(a):'Занята';
+    if(a){const z=S.zones.find(x=>x.id===a);tt=z?fullName(a):'Занята';
       if(cz&&under(a,cz.id))cls='me';
       else if(z&&cz&&z.hallId===cz.hallId||!cz&&z&&S.halls.length<2)cls='ot';
       else{cls='hl';const hi=z?S.halls.findIndex(x=>x.id===z.hallId):0;st=' style="background:'+HALLC[Math.max(0,hi)%HALLC.length]+'"'}}
@@ -982,7 +983,7 @@ function addOne(eid){if(!curZone){toast('Сначала выберите зон�
 function clickUnit(eid,n){
   const k=key(eid,n),a=S.as[k];
   if(!curZone){toast('Сначала выберите зал и зону');return}
-  if(a&&!under(a,curZone)){toast('Занята: '+zoneName(a));return}
+  if(a&&!under(a,curZone)){toast('Занята: '+fullName(a));return}
   if(a)delete S.as[k];else S.as[k]=curZone;
   renderEq();renderTree();persist();
 }
