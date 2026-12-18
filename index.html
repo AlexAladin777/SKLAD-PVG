@@ -227,13 +227,14 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
     <div class="acts">
       <button id="bXlsx" class="pri">Скачать Excel</button>
       <button id="bCopy">Копировать таблицу</button>
+      <button id="bPresTop" class="ghost" title="Загрузить другую презентацию (PDF или PPTX)">Заменить презентацию</button>
       <button id="bSaveJ" class="webonly">Сохранить расстановку</button>
       <button id="bOpenJ" class="webonly">Открыть расстановку</button><input type="file" id="fJ" accept=".json" hidden>
     </div>
   </div>
   <nav role="tablist">
     <button role="tab" id="tPlan" aria-selected="true">Расстановка</button>
-    <button role="tab" id="tSet" aria-selected="false">Презентация и зоны</button>
+    <button role="tab" id="tSet" aria-selected="false" hidden>Презентация и зоны</button>
     <button role="tab" id="tRes" aria-selected="false">Итоговая таблица</button>
   </nav>
 </header>
@@ -819,7 +820,7 @@ function renderTree(){
   sel.innerHTML=S.halls.map(h=>'<option value="'+h.id+'">'+esc(h.name)+'</option>').join('');
   const cz=S.zones.find(z=>z.id===curZone);
   sel.value=S.halls.some(h=>h.id===keep)?keep:(cz?.hallId||S.halls[S.halls.length-1]?.id||'');
-  if(work&&!S.zones.length){$('tree').innerHTML='<p class="mut">Залов и зон пока нет. Прикрепите презентацию на вкладке <button class="icon" id="goSet" style="display:inline;padding:0"><u>«Презентация и зоны»</u></button>.</p>';$('goSet').onclick=()=>tab('setup');return}
+  if(work&&!S.zones.length){$('tree').innerHTML='<p class="mut">Залов и зон пока нет. <button class="icon" id="goSet" style="display:inline;padding:0"><u>Прикрепите презентацию</u></button> (PDF или PPTX), и зоны появятся сами.</p>';$('goSet').onclick=()=>$('fPres').click();return}
   const open=topOf(curZone)?.id;
   $('tree').innerHTML=S.halls.map(h=>{
     const zs=tops(h.id);
@@ -1101,6 +1102,7 @@ function ask(title,fields,ok,cancel,del){
 /* ---------- tabs ---------- */
 function tab(m){$('tPlan').setAttribute('aria-selected',m==='work');$('tSet').setAttribute('aria-selected',m==='setup');$('tRes').setAttribute('aria-selected',m==='res');$('vPlan').hidden=m==='res';$('vRes').hidden=m!=='res';document.body.classList.toggle('work',m==='work');document.body.classList.toggle('setup',m==='setup');if(m==='res')renderRes();else renderTree()}
 $('tPlan').onclick=()=>tab('work');$('tSet').onclick=()=>tab('setup');$('tRes').onclick=()=>tab('res');
+$('bPresTop').onclick=()=>$('fPres').click();
 $('fPres').onchange=e=>{handlePresFile(e.target.files[0]);e.target.value=''};
 $('bEqFile').onclick=()=>$('fEq').click();
 $('fEq').onchange=e=>{importEq(e.target.files[0]);e.target.value=''};
