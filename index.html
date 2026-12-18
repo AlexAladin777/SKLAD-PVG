@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Расстановка оборудования по зонам</title>
+<meta name="claude:search" content="Рабочий инструмент для расстановки оборудования по залам и зонам экспозиции. Загружается презентация (PDF или PPTX), по слайдам создаются залы и зоны, затем кликом по свободным единицам оборудования они закрепляются за выбранной зоной. Итог выводится таблицей по залам и зонам и выгружается в Excel. Похоже на планировщик экспликации или ведомость оборудования.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1a18);--ink:light-dark(#13231f,#e8f0ed);--mut:light-dark(#5d6f6a,#9bb0aa);--line:light-dark(#dbe4e1,#25362f);--card:light-dark(#f4f7f6,#16241f);--g:#00463c;--lime:#e6f5c8;--acc:#ff6f59;--sel:light-dark(#00463c,#7fd6b4);--selink:light-dark(#fff,#00241e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.1}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 12px;min-height:40px}
+button:hover{border-color:var(--sel)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+button.pri{background:var(--g);color:#fff;border-color:var(--g)}
+button.ghost{border-color:transparent;background:transparent}
+input,select{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px;font-size:16px;min-height:40px}
+header{background:var(--g);color:#fff;padding:18px 20px 0}
+header .top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;max-width:1600px;margin:0 auto}
+header h1{font-size:clamp(24px,3vw,34px)}
+header p{margin:4px 0 0;color:var(--lime);font-size:14px}
+header .acts{display:flex;gap:8px;flex-wrap:wrap}
+header .acts button{background:transparent;color:#fff;border-color:#ffffff55}
+header .acts button.pri{background:var(--lime);color:var(--g);border-color:var(--lime)}
+nav{display:flex;gap:4px;max-width:1600px;margin:14px auto 0}
+nav button{border:0;border-radius:8px 8px 0 0;background:transparent;color:#fff;padding:10px 18px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:600}
+main{max-width:1600px;margin:0 auto;padding:16px 20px 40px}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr) minmax(0,1.1fr);gap:16px;align-items:start}
+@media(min-width:1101px){.grid>.panel:not(.eq){position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}}
+@media(max-width:1100px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grid .eq{grid-column:1/-1}}
+@media(max-width:720px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg)}
+.panel>h2{font-size:18px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.mut{color:var(--mut);font-size:13px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:28px 16px;text-align:center;background:var(--card)}
+.drop.over{border-color:var(--acc)}
+.stage{background:#0b1210;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;aspect-ratio:16/9}
+.stage img,.stage canvas{max-width:100%;max-height:100%;display:block}
+.stage .txt{color:#e8f0ed;padding:20px;white-space:pre-wrap;overflow:auto;max-height:100%;font-size:14px}
+.slnav{display:flex;align-items:center;gap:8px;margin:8px 0}
+.thumbs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;scroll-snap-type:x mandatory}
+.thumbs button{flex:none;width:96px;padding:0;min-height:0;overflow:hidden;scroll-snap-align:start;position:relative;background:#0b1210}
+.thumbs button img{width:100%;display:block;aspect-ratio:16/9;object-fit:contain}
+.thumbs button span{position:absolute;left:3px;top:2px;font-size:11px;background:#000a;color:#fff;border-radius:4px;padding:0 4px}
+.thumbs button.on{outline:3px solid var(--acc)}
+.thumbs button.has::after{content:"";position:absolute;right:4px;top:4px;width:9px;height:9px;border-radius:50%;background:var(--lime);border:1px solid var(--g)}
+.lines{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.lines button{min-height:32px;padding:4px 10px;font-size:13px;background:var(--card)}
+.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+.form label{font-size:12px;color:var(--mut);display:grid;gap:2px}
+@media(max-width:520px){.form{grid-template-columns:minmax(0,1fr)}}
+.hall{margin-bottom:12px}
+.hall>.hh{display:flex;align-items:center;gap:6px;font-weight:600;font-family:"Inter Tight",sans-serif;font-size:16px;padding:6px 0;border-bottom:2px solid var(--g)}
+:root[data-theme=dark] .hall>.hh{border-color:#7fd6b4}
+.hall>.hh span{flex:1}
+.zone{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;margin-top:4px;cursor:pointer;border:1px solid transparent}
+.zone:hover{border-color:var(--line)}
+.zone.on{background:var(--sel);color:var(--selink)}
+.zone .nm{flex:1}
+.zone .ct{font-size:12px;border-radius:10px;padding:0 7px;background:var(--card);color:var(--ink)}
+.zone .sl{font-size:11px;opacity:.75}
+.icon{min-height:30px;padding:2px 8px;font-size:13px;border-color:transparent;background:transparent;color:inherit}
+.cur{background:var(--lime);color:var(--g);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-weight:600}
+.cur.none{background:var(--card);color:var(--mut);font-weight:400}
+.eqf{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.eqf input{flex:1}
+.item{border-top:1px solid var(--line);padding:10px 0}
+.item .r1{display:flex;gap:8px;align-items:flex-start}
+.item .r1 .n{flex:1}
+.item .n b{font-weight:600}
+.item .n div{font-size:12px;color:var(--mut)}
+.item .q{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mut)}
+.item .q input{width:64px;min-height:34px;padding:4px 6px;text-align:center}
+.units{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.u{min-width:40px;min-height:36px;padding:2px 8px;border-radius:8px;font-size:13px;font-variant-numeric:tabular-nums;border:1.5px solid var(--sel);background:var(--bg)}
+.u.mine{background:var(--sel);color:var(--selink)}
+.u.busy{border-style:dashed;border-color:var(--line);color:var(--mut);background:var(--card)}
+.u:disabled{cursor:not-allowed}
+.sum{font-size:12px;color:var(--mut);margin-left:auto}
+.bar{height:4px;background:var(--card);border-radius:2px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc)}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--mut);font-weight:600}
+tr.hallrow td{background:var(--g);color:#fff;font-family:"Inter Tight",sans-serif;font-weight:700;font-size:16px}
+tr.zonerow td{background:var(--card);font-weight:600}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.res{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.res{grid-template-columns:minmax(0,1fr)}}
+.refs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
+.ref b{color:var(--ink);font-size:15px}
+.ref{width:100%;border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--card);font-size:12px;color:var(--mut);text-align:left;min-height:0}
+.ref img{width:100%;aspect-ratio:16/9;object-fit:contain;background:#0b1210;border-radius:6px;display:block;margin-top:4px}
+.ref .no{aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:6px;margin-top:4px;padding:6px;text-align:center}
+.srch{display:flex;gap:8px;align-items:center;margin-top:8px}
+.srch input{flex:1}
+.assign{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;font-size:13px}
+.assign select{min-height:34px;padding:4px 8px;font-size:14px}
+.assign button{min-height:34px;padding:4px 10px;font-size:13px}
+.thumbs button.hit{outline:3px solid var(--lime)}
+.thumbs button.dim{opacity:.35}
+body.work .pres,body.work #manual,body.work #bDetect,body.work .found,body.work #zform,body.work #zhint,body.work .zone .icon,body.work .hh .icon,body.work #bAddHall{display:none}
+body.work .sl,body.work .hh .mut{display:none}
+#lb{max-width:96vw;width:auto;padding:8px;background:#0b1210;border:0}#lb img{max-width:92vw;max-height:86vh;display:block}#lb .txt{color:#fff;white-space:pre-wrap;padding:20px}
+body.work .zone{padding:10px 12px;font-size:16px}
+body.setup .eq,body.setup #refs{display:none!important}
+body.work .refs{grid-template-columns:minmax(0,1fr)}
+.zone.sub{margin-left:14px;font-size:14px;padding:5px 8px}
+body.work .zone.sub{font-size:14px;padding:6px 10px}
+.zbox{border-left:2px solid var(--line);margin:2px 0 8px 10px;padding:2px 0 4px 4px}
+.zi{list-style:none;margin:2px 0 4px 22px;padding:0;font-size:13px}.zi li{display:flex;gap:4px;align-items:center;justify-content:space-between}.zi .icon{min-height:26px;padding:0 6px;font-size:12px;color:var(--mut)}
+.addsub{margin-left:14px;color:var(--mut)}
+.zone.over{outline:3px dashed var(--acc);outline-offset:1px}
+body.dragging .zone{border-color:var(--line)}
+.item[draggable=true]{cursor:grab}.grip{color:var(--mut);font-size:14px;line-height:22px;cursor:grab;user-select:none}
+tr.subrow td{font-weight:500;padding-left:22px}
+@media(min-width:721px){body.work .grid{grid-template-columns:minmax(300px,.62fr) minmax(0,1.38fr)}body.setup .grid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+body.work .grid>.panel:not(.eq){grid-column:auto}
+.found{border:2px solid var(--acc);border-radius:12px;padding:12px;margin:0 0 12px;display:grid;gap:10px}
+.frow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.frow label{display:grid;gap:2px;font-size:12px;color:var(--mut)}
+.flist{display:grid;gap:4px;max-height:50vh;overflow:auto}
+.fz{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.fz input[type=checkbox]{width:20px;height:20px;min-height:0}.fz .fn{min-height:34px;padding:4px 8px}
+.fz span{font-size:12px;white-space:nowrap}
+.refnav{display:flex;gap:4px;align-items:center;justify-content:flex-end;margin-top:4px}.refnav button{min-height:30px;padding:0 10px}
+.eqg{position:sticky;top:0;z-index:1;background:var(--g);color:#fff;font-family:'Inter Tight',sans-serif;font-weight:700;padding:6px 10px;border-radius:6px;margin-top:12px}
+.pass{font-size:11px;font-weight:600;color:var(--g);background:var(--lime);border-radius:6px;padding:1px 6px;vertical-align:1px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw}
+.toast.show{opacity:1}
+.save{font-size:12px;color:var(--lime);opacity:.85}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);max-width:420px;width:92vw}
+dialog::backdrop{background:#0007}
+.scroll{overflow-x:auto}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+/* ---- minimal black/white/grey theme ---- */
+:root{--bg:light-dark(#ffffff,#121212);--ink:light-dark(#111111,#ededed);--mut:light-dark(#8a8a8a,#8f8f8f);--line:light-dark(#e8e8e8,#2a2a2a);--card:light-dark(#f5f5f5,#1c1c1c);--g:var(--ink);--lime:var(--card);--acc:var(--ink);--sel:var(--ink);--selink:var(--bg)}
+h1,h2,h3{font-family:Inter,system-ui,sans-serif}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+header{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);padding:14px 20px 0}
+header h1{font-size:20px;font-weight:600}
+header p{color:var(--mut);margin:2px 0 0}.save{color:var(--mut);opacity:1}
+header .acts button{color:var(--ink);border-color:var(--line);background:transparent}
+header .acts button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+nav{gap:22px;margin-top:10px}
+nav button{color:var(--mut);border-radius:0;border-bottom:2px solid transparent;padding:10px 0;min-height:0}
+nav button[aria-selected=true]{background:transparent;color:var(--ink);border-bottom-color:var(--ink);font-weight:500}
+.panel>h2{font-size:15px;font-weight:600}
+body.work .panel{border:0;padding:0;background:transparent}
+@media(min-width:721px){body.work .grid{grid-template-columns:minmax(280px,340px) minmax(0,1fr);gap:32px}}
+body.work .refs{display:block;margin-bottom:18px}
+.vhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;min-height:34px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;padding:2px}
+.seg span{padding:4px 8px;font-size:13px}
+.seg button{border:0;min-height:30px;padding:2px 10px;font-size:13px;color:var(--mut);background:transparent;border-radius:6px}
+.seg button[aria-selected=true]{background:var(--card);color:var(--ink)}
+.snav{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:4px}
+.viewer{display:flex;align-items:center;justify-content:center;width:100%;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);aspect-ratio:16/9;min-height:0}
+.viewer img{width:100%;height:100%;object-fit:contain;display:block}
+body.work .hall>.hh{border:0;font-size:12px;color:var(--mut);font-weight:500;padding:0 0 6px;font-family:Inter}
+body.work .zone{padding:7px 10px;font-size:14px;border-radius:6px;border:0;margin-top:1px}
+body.work .zone:hover{background:var(--card)}
+.zone.on,body.work .zone.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:inset 2px 0 0 var(--ink)}
+.zone .ct,.zone.on .ct{background:none;color:var(--mut);font-size:12px;padding:0}
+.zbox{border-left:1px solid var(--line);margin:2px 0 8px 12px;padding:0 0 0 2px}
+body.work .zone.sub{font-size:13px;padding:5px 10px;margin-left:4px}
+.zi{margin:0 0 4px 18px;font-size:12px;color:var(--mut)}.zi li{cursor:grab;min-height:24px}.zi .icon{opacity:0}.zi li:hover .icon,.zi .icon:focus-visible{opacity:1}
+.addsub{font-size:12px;margin-left:6px;color:var(--mut)}
+.zone.over{outline:2px dashed var(--ink);outline-offset:0}
+.cur{background:none;color:var(--mut);font-weight:400;padding:0;margin:0 0 12px;font-size:13px;border-radius:0}
+.eqf{margin-bottom:4px}
+.eqg{position:static;background:none;color:var(--mut);font-family:Inter;font-weight:500;font-size:13px;padding:0 0 6px;border-bottom:1px solid var(--line);border-radius:0;margin:22px 0 12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{position:relative;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:border-color .15s}
+.card:hover{border-color:var(--mut)}
+.card.has{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.card.out{opacity:.45}
+.ph{aspect-ratio:4/3;background:var(--card);border-radius:6px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ph.im{background:#f3f3f3}.card.has.out{opacity:1}.zi li>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+.ph span{color:#b0b0b0;font-size:13px}
+.cn{font-size:13px;line-height:1.3;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+.cf{font-size:12px;color:var(--mut);display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.pass{background:var(--card);color:var(--mut);font-weight:500;font-size:11px}
+.cz{display:flex;align-items:center;justify-content:space-between;font-size:12px}
+.mini{min-height:26px;min-width:26px;padding:0 6px;border-radius:6px;font-size:14px;line-height:1;background:var(--bg)}
+.edit{position:absolute;top:12px;right:12px;min-height:28px;padding:0 8px;border:1px solid var(--line);background:var(--bg);opacity:0;font-size:12px}
+.card:hover .edit,.edit:focus-visible{opacity:1}
+@media(hover:none){.edit,.zi .icon{opacity:1}}
+tr.hallrow td{background:var(--ink);color:var(--bg);font-family:Inter;font-weight:600;font-size:15px}
+tr.zonerow td{background:var(--card)}
+.found{border-color:var(--ink)}
+@media(min-width:721px){body.work .grid>.panel:not(.eq):not(.pres){position:sticky;top:10px;height:calc(100vh - 20px);max-height:none;overflow:hidden;display:flex;flex-direction:column}body.work .grid>.panel:not(.eq):not(.pres)>*{flex:none}body.work #tree{flex:1 1 auto;overflow:auto;min-height:0;padding-right:4px}}
+.eqg span{color:var(--mut);font-weight:400;margin-left:4px}.eqg{color:var(--ink);font-size:14px;font-weight:600}.src{color:var(--mut)}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div>
+      <h1>Расстановка оборудования по зонам</h1>
+      <p><span class="save" id="saveSt"></span></p>
+    </div>
+    <div class="acts">
+      <button id="bXlsx" class="pri">Скачать Excel</button>
+      <button id="bCopy">Копировать таблицу</button>
+      <button id="bSaveJ" class="webonly">Сохранить расстановку</button>
+      <button id="bOpenJ" class="webonly">Открыть расстановку</button><input type="file" id="fJ" accept=".json" hidden>
+    </div>
+  </div>
+  <nav role="tablist">
+    <button role="tab" id="tPlan" aria-selected="true">Расстановка</button>
+    <button role="tab" id="tSet" aria-selected="false">Презентация и зоны</button>
+    <button role="tab" id="tRes" aria-selected="false">Итоговая таблица</button>
+  </nav>
+</header>
+
+<main>
+<section id="vPlan">
+ <div class="grid">
+  <div class="panel pres">
+    <h2>Презентация <span><label class="mut" style="cursor:pointer"><input type="file" id="fPres" accept=".pdf,.pptx,application/pdf" hidden><u>Заменить файл</u></label></span></h2>
+    <div id="presBox"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Залы и зоны <span><button class="icon" id="bDetect" title="Найти зоны в презентации">Найти зоны в презентации</button><button class="icon" id="bAddHall" title="Добавить зал">+ зал</button></span></h2>
+    <div class="refs" id="refs" hidden></div>
+    <div id="found" class="found" hidden></div>
+    <div id="tree"></div>
+    <details id="manual" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Добавить зону вручную</summary>
+    <div class="form" id="zform" style="margin-top:8px">
+      <label>Зал<select id="selHall"></select></label>
+      <label>Название зоны<input id="inZone" placeholder="Например, Пролог"></label>
+      <button class="pri" id="bAddZone">Добавить</button>
+    </div>
+    <p class="mut" id="zhint" style="margin:6px 0 0">Можно нажать заголовок под слайдом, он подставится как название. Зона запомнит текущий слайд как фото зоны.</p>
+    </details>
+  </div>
+
+  <div class="panel eq">
+    <h2>Оборудование <span style="display:flex;gap:6px;flex-wrap:wrap"><button id="bEqFile" title="Excel или CSV: столбцы «Наименование» и «Кол-во»">Загрузить таблицу с количеством</button><input type="file" id="fEq" accept=".xlsx,.xls,.csv" hidden><button id="bAddEq">+ позиция</button></span></h2>
+    <p id="cur" class="cur"></p>
+    <div class="eqf"><input id="eqSearch" placeholder="Поиск по оборудованию"><select id="eqGroup" aria-label="Откуда"><option value="">Все склады и проекты</option></select></div>
+    <div id="eqList"></div>
+  </div>
+ </div>
+</section>
+
+<section id="vRes" hidden>
+  <div class="res">
+    <div class="panel">
+      <h2>По залам и зонам</h2>
+      <div id="resTable"></div>
+    </div>
+    <div class="panel">
+      <h2>Сводка по оборудованию</h2>
+      <div id="sumTable"></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm"><h3 id="dlgT" style="margin-bottom:10px"></h3><div id="dlgB"></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button value="no" type="submit">Отмена</button><button value="ok" class="pri" type="submit" id="dlgOk">OK</button></div></form></dialog>
+<dialog id="lb" aria-label="Слайд"><div id="lbB"></div><form method="dialog" style="text-align:right;margin-top:6px"><button style="color:#fff;background:transparent;border-color:#fff5">Закрыть</button></form></dialog>
+<div class="toast" id="toast"></div>
+
+<script>window.WEB=true</script>
+<script src="data.js"></script>
+<script src="sync.js"></script>
+<script>
+{
+const IMGN={"Голографическая колба с экраном 21,5 дюйма для демонстрации цифрового…": "img/p2.jpg", "Голографические колбы": "img/p2.jpg", "Система интерактивных напольных сенсорных панелей с RGB/RGBW-индикацией и…": "img/p4.jpg", "Система интерактивных напольных сенсорных панелей с…": "img/p4.jpg", "Сенсорный дисплей управления контентом 7\" для управление контентом": "img/p7.jpg", "Проектор Epson EН-LS100": "img/p12.jpg", "Проектор Epson EH-TW710": "img/p13.jpg", "Проектор Epson EH-TW750": "img/p13.jpg", "Проектор Epson EH-TW750. 3200Lm": "img/p13.jpg", "Кинетическая треугольная колонна из вращающихся LED-модулей (9 слоев,)…": "img/p14.jpg", "Кинетическая треугольная колонна из вращающихся LED-модулей (9…": "img/p14.jpg", "Колонна раздвижная из LED-модулей 10 (слоев), Р2": "img/p14.jpg", "Кинетическая раздвижная LED-колонна": "img/p14.jpg", "LED модуль (Светодиодные лианы), D30x8006C для Юлы.": "img/p16.jpg", "LED модуль": "img/p16.jpg", "CUBE LED display model P2Cube": "img/p17.jpg", "Телевизор DEXP 43\" F43D700Q": "img/p18.jpg", "43\"DEXP F43D700Q #1": "img/p18.jpg", "Монитор Liyama 27\" ProLite T2754MSC-В1AG": "img/p21.jpg", "Сенсорный монитор 27\" «ProLite» T2754MSC-B1AG": "img/p21.jpg", "Сенсорная рамка 27\"": "img/p22.jpg", "Сенсорная рамка 75\" «TL-IR-750Q9»": "img/p23.jpg", "Штабелер ручной гидравлический": "img/p6.jpg", "Перекидное табло": "img/p8.jpg", "Поворотная платформа Ø500 мм": "img/p10.jpg", "Поворотная платформа SD2100": "img/p11.jpg"};
+const SEED2=[["Склад: на балансе", "11\" Планшет Xiaomi Redmi Pad SE6+128GB", "код 00-00001342", 10, 0], ["Склад: на балансе", "12\" Планшет Honor Pad 8 Wi-Fi 8+256Gb Blue", "код 00-00001367; прим.: 3 сломано", 3, 0], ["Склад: на балансе", "Видеокарта PCI-E MSI Geforce RTX 3050 VENTUS 2X XS 8G 8192MB 128bit GDDR6…", "Видеокарта PCI-E MSI Geforce RTX 3050 VENTUS 2X XS 8G 8192MB 128bit GDDR6 [RTX 3050 VENTUS 2X XS 8G] HDMI DP; код БП-00002487", 3, 0], ["Склад: на балансе", "Графический планшет XP-PEN Deco", "код 00-00001502", 10, 0], ["Склад: на балансе", "Колонки 2.0 Edifier G5000", "код 00-00001503", 1, 0], ["Склад: на балансе", "Колонки 2.0 Fiero BHS-200 2х30Вт", "код 00-00001346", 5, 0], ["Склад: на балансе", "Колонки 2.0 SmartBuy GATE", "код 00-00001430", 1, 0], ["Склад: на балансе", "Монитор ARDOR GAMING NOVA ULTRA 27\" AU27H1UE [160Hz, 3840x2160, IPS,…", "Монитор ARDOR GAMING NOVA ULTRA 27\" AU27H1UE [160Hz, 3840x2160, IPS, 1000:1, 1 ms, 300cd/m2, 178/178, HAS, 2*HDMI, 1*DP, USB-hub, AUDIO OUT]; код БП-00002117", 1, 0], ["Склад: на балансе", "Монитор DEXP 21,45\" DF22N2 [1000Hz, 1920x1080, VA, 3000;1, 6ms, 250 cd/m2,…", "Монитор DEXP 21,45\" DF22N2 [1000Hz, 1920x1080, VA, 3000;1, 6ms, 250 cd/m2, 178/178, HDMI, VGA, AUDIO; код БП-00002135", 3, 0], ["Склад: на балансе", "Монитор DEXP 23,8\" DF24N1 [100Hz, 1920x1080, IPS, 1000:1, 5 ms, 300 cd/m²,…", "Монитор DEXP 23,8\" DF24N1 [100Hz, 1920x1080, IPS, 1000:1, 5 ms, 300 cd/m², 178/178, HDMI, VGA, AUDIO; код БП-00002502", 3, 0], ["Склад: на балансе", "Монитор DEXP 23,8\" DF24N1 [100Hz, 1920x1080,IPS,1000:1, 5ms, 300 cd/m2,…", "Монитор DEXP 23,8\" DF24N1 [100Hz, 1920x1080,IPS,1000:1, 5ms, 300 cd/m2, 178/178,HDMI, VGA, AUDIO OUT]; код БП-00002229", 6, 0], ["Склад: на балансе", "Монитор Liyama 27\" ProLite T2754MSC-В1AG", "код 00-00000532", 1, 1], ["Склад: на балансе", "МФУ HP Color LaserJet Pro 4303fdw (Цветной Принтер/Сканер/Копир/Факс A4…", "МФУ HP Color LaserJet Pro 4303fdw (Цветной Принтер/Сканер/Копир/Факс A4 1200x1200dpi 33ppm ADF Blu; код БП-00002625", 1, 0], ["Склад: на балансе", "Ноутбук Asus TUF Gaming 15.6\" (FA506NF-HN018) (FHD/IPS) Ryzen 5…", "Ноутбук Asus TUF Gaming 15.6\" (FA506NF-HN018) (FHD/IPS) Ryzen 5 7535HS/16384/SSD 512/NV RTX2050/DOS/Graphite Black; код БП-00002026", 2, 0], ["Склад: на балансе", "Ноутбук HP Pavilion Gaming 15-cx0171ur", "код БП-00002673", 1, 0], ["Склад: на балансе", "ПК ARDOR GAMING NEO M159 Core i5-12400F/16GB/1TB SSD/RTX 3050 8GB/без ПО", "код БП-00002028", 1, 0], ["Склад: на балансе", "ПК ARDOR GAMING NEO M172 Core i5-12400F/16GB/1TB SSD/RTX 4060 8GB/Без ПО", "код БП-00002242", 1, 0], ["Склад: на балансе", "Планшет Lenovo Xiaoxin IdeaPadPro 12.7 (TB371FC) 8GB/128GB Green", "код БП-00002495", 1, 0], ["Склад: на балансе", "Планшет Lenovo Xiaoxin IdeaPadPro 12.7 (TB371FC) 8GB/256GB Green", "код БП-00002494", 3, 0], ["Склад: на балансе", "Проектор Epson EB-990U (3LCD.1920*1200.3800lm.1500^1.1*16 Вт,3,2 кг)", "код 00-00000077", 1, 0], ["Склад: на балансе", "Проектор Epson EH-TW710", "код БП-00002650", 3, 1], ["Склад: на балансе", "Проектор Epson EH-TW750", "код 00-00000516", 3, 1], ["Склад: на балансе", "Саундбар DEXP W80 [2.0; 80Вт; оптич. вход; AUX; USB; Bluetooth 5.0; ПДУ]", "код БП-00002705", 4, 0], ["Склад: на балансе", "Саундбар TCL S45H 100Вт/2.0/HDMI/Black", "код БП-00002290", 2, 0], ["Склад: на балансе", "Телевизор LED 32\" Philips 32PHS5505/60 (HD, 1366*768)", "код 00-00000587", 3, 0], ["Склад: на балансе", "Телевизор LED 43\" DEXP (U43H805E/6)", "код 00-00001044", 5, 0], ["Склад: на балансе", "Телевизор LED 50\" Samsung UE50AU7002UXRU (4K UHD, 3840*2160.SmartTV)", "код 00-00001359", 1, 0], ["Склад: на балансе", "Телевизор LED 65\" LG 65UP77026LB", "код 00-00001347", 9, 0], ["Склад: на балансе", "Телевизор LED 75\" LG 75UP77026LB", "код 00-00001348", 2, 0], ["Склад: на балансе", "Телевизор LED 75\" Samsung (AU710075)", "код 00-00001311", 1, 0], ["Склад: на балансе", "Телевизор LED 75\" Xiaomi TV A Pro 75 2025 [4K UltraHD, 3840х2160, Smart…", "Телевизор LED 75\" Xiaomi TV A Pro 75 2025 [4K UltraHD, 3840х2160, Smart TV] (L75MA); код БП-00002237", 2, 1], ["Склад: на балансе", "Телевизор LED 85\" iFFALCON 85U75 [4K UltraHD, 144 Гц,Smart TV]", "код БП-00002389", 3, 1], ["Склад: на балансе", "Холодильник", "код 00-00001947", 1, 0], ["Склад: на балансе", "Телевизор LED 50\" DEXP (U50H8050E/6)", "", 1, 0], ["Склад: на балансе", "85\" Телевизор Hyundai H-LED85BU7007 4K Ultra HD, СМАРТ ТВ, Android TV,…", "85\" Телевизор Hyundai H-LED85BU7007 4K Ultra HD, СМАРТ ТВ, Android TV, черный", 1, 0], ["Склад: на балансе", "Телевизор LED 75\" DEXP", "", 1, 0], ["Склад: на балансе", "Телевизор LED iFFALCON 65K61 черный", "прим.: возможно НЦ", 1, 0], ["Склад: на балансе", "Монитор 15\" Philips 152B1TFL/00, сенсорный (Touch, 75Hz, 1024x768, TN, 4…", "Монитор 15\" Philips 152B1TFL/00, сенсорный (Touch, 75Hz, 1024x768, TN, 4 ms, 160°/150°, DisplayPort, HDMI, USB)", 1, 0], ["Склад: на балансе", "Проектор Epson EH-TW740", "", 6, 0], ["Склад: на балансе", "Проектор Epson EH-TW650", "", 4, 0], ["Склад: на балансе", "ноутбук MSI MS1758", "", 1, 0], ["Склад: на балансе", "ноутбук MSI MS-16P5 15.6", "", 1, 0], ["Склад: на балансе", "Монитор 18,5\" AOC 185LM00019", "", 1, 0], ["Склад: на балансе", "CUBE LED display model P2Cube", "код БП-000113", 1, 1], ["Склад: на балансе", "Голографическая колба с экраном 21,5 дюйма для демонстрации цифрового…", "Голографическая колба с экраном 21,5 дюйма для демонстрации цифрового персонажа и видеоконтента 2; код БП-000115", 1, 1], ["Склад: на балансе", "Голографическая колба с экраном 21,5 дюйма для демонстрации цифрового…", "Голографическая колба с экраном 21,5 дюйма для демонстрации цифрового персонажа и видеоконтента 3; код БП-000116", 1, 1], ["Склад: на балансе", "Кинетическая треугольная колонна из вращающихся LED-модулей (9 слоев,)…", "Кинетическая треугольная колонна из вращающихся LED-модулей (9 слоев,) Р1.5 GOB; код БП-000089", 1, 1], ["Склад: на балансе", "Колонна раздвижная из LED-модулей 10 (слоев), Р2", "код БП-000092", 1, 1], ["Склад: на балансе", "Подвесной конвейер с электроприводом и частотным регулированием скорости", "код БП-000105", 1, 0], ["Склад: на балансе", "Стелаж металлический (сборка)", "код БП-000107", 1, 0], ["Склад: на балансе", "Телевизор LED 98\" TCL 98C6K [MiniLed,Qled,4K UltraHD,3840x2160,144 Гц,…", "Телевизор LED 98\" TCL 98C6K [MiniLed,Qled,4K UltraHD,3840x2160,144 Гц, Smart TV]; код БП-000102", 1, 0], ["Склад: на балансе", "Сенсорная рамка 85\"", "факт не указан, взято «на балансе»", 1, 0], ["Склад: на балансе", "Сенсорная рамка 98\"", "факт не указан, взято «на балансе»", 1, 0], ["Список по фото", "Монитор LG 22\" - 22TN410V-PZ", "", 1, 0], ["Список по фото", "Монитор ACER 24\" - K242HL", "", 1, 0], ["Список по фото", "Монитор LG 24\" - 24TL510V-PZ", "", 1, 0], ["Список по фото", "Монитор LG 22\" - 22TN410V-PZ", "", 1, 0], ["Список по фото", "Монитор LG 24\" - 24TL510V-PZ", "", 1, 0], ["Список по фото", "Монитор LG 24\" - 24TL510V-PZ", "", 1, 0], ["Список по фото", "Телевизор PHILIPS 32\" - 32PHS5505/60", "", 1, 0], ["Список по фото", "Монитор AOPEN 43\" - 43XV1C", "", 1, 0], ["Список по фото", "Монитор PHILIPS 28\" - 288E2UAE/01", "", 1, 0], ["Список по фото", "ПК - HP GAMING - TG01-2018UR.", "R5 5600G, RTX 3060, 16 GB, 477 GB", 1, 0], ["Список по фото", "ПК - ARDOR GAMING RAGE - H471", "(CORE I5 - 14600KF, RTX 5060 TI -16 GB, 32 GB, 1 TB", 1, 0], ["Список по фото", "Планшет DEXP - URSUS EX111", "", 8, 0], ["Список по фото", "Монитор портативный MUCAI - N105A", "", 1, 0], ["Список по фото", "Монитор портативный DEXP - DF16N1", "", 1, 0], ["Список по фото", "Цветной дисплей SAMSUNG - QB13R-M", "", 6, 0], ["Список по фото", "Колонки CVG AUDIO, ODFseries", "", 1, 0], ["Список по фото", "Колонки SVEN", "", 1, 0], ["Список по фото", "Колонки SVEN", "", 1, 0], ["Список по фото", "Колонки PROGRESSIVE", "", 1, 0], ["Список по фото", "Колонки INCREDIBLE SOUND", "", 1, 0], ["Список по фото", "Колонки EDIFIER - S760D", "", 5, 0], ["Список по фото", "Колонки FIERO - KKA409005483", "", 1, 0], ["Список по фото", "Колонки EDIFIER - G2000", "", 1, 0], ["Список по фото", "Колонки HYUNDAI", "", 2, 0], ["Список по фото", "Колонки DEXP", "", 4, 0], ["Проект \"Хоровод\" + запас", "Ноутбук «Asus TUF»", "Ядер 6, оперативная память 16, видеопамять 4 Gb; прим.: Какие видео карты стоят - смогу сказать позже, как пройдем по выставке и проверим", 18, 0], ["Проект \"Хоровод\" + запас", "Телевизор «Xiaomi TV A Pro 43\"»", "Разрешение: 1920х1080, 60 Гц", 20, 0], ["Проект \"Хоровод\" + запас", "Проектор «Barco» + линза для проектора", "Яркость 13000 Lm, разрешение 1920х1200", 2, 0], ["Проект \"Хоровод\" + запас", "ПК ARDOR GAMING NEO M172", "Ядер 6, оперативная память 16, видеопамять 8 Gb; прим.: Какая видео карта стоит - смогу сказать позже, как пройдем по выставке и проверим", 1, 0], ["Проект \"Хоровод\" + запас", "Сенсорный монитор круглый 23.6\" - TL-CMA236-WR", "Разрешение 1280 х 1280", 1, 0], ["Проект \"Хоровод\" + запас", "LED модуль (Светодиодные лианы), D30x8006C для Юлы.", "D30x8006C Гибкий адресный RGB LED-модуль в рулоне. 28 пикселей на метр; прим.: Вот тут кстати, не знаю сколько фактически этих леан было и осталось. Покупались под проект в Сколково", 40, 1], ["Проект \"Хоровод\" + запас", "ПК ARDOR GAMING NEO M172", "Ядер 6, оперативная память 16, видеопамять 8 Gb; прим.: Какая видео карта стоит - смогу сказать позже, как пройдем по выставке и проверим", 1, 0], ["Проект \"Хоровод\" + запас", "Пректор «Hisense. L9Q»", "Яркость 5000 Lm, разрешение 1920х1080. Ультракороткофокусный", 3, 0], ["Проект \"Хоровод\" + запас", "Универсальное настенное крепление Wize [WTH130] (для проекторов)", "", 3, 0], ["Проект \"Хоровод\" + запас", "ПК «ARDOR GAMING NEO M173»", "Ядер 6, оперативная память 16, видеопамять 8 Gb; прим.: Какая видео карта стоит - смогу сказать позже, как пройдем по выставке и проверим", 1, 0], ["Проект \"Хоровод\" + запас", "ПК «ARDOR GAMING NEO M159»", "Ядер 6, оперативная память 16, видеопамять 8 Gb; прим.: Какая видео карта стоит - смогу сказать позже, как пройдем по выставке и проверим", 1, 0], ["Проект \"Хоровод\" + запас", "Телевизор - 75\" «Xiaomi L75MA-SRU»", "4K Ultra HD (3840×2160 пикселей", 2, 0], ["Проект \"Хоровод\" + запас", "Сенсорная рамка 75\" «TL-IR-750Q9»", "40 одновременных касаний", 3, 1], ["Проект \"Хоровод\" + запас", "Сенсорный монитор 27\" «ProLite» T2754MSC-B1AG", "Разрешение: 1920x1080", 1, 1], ["Проект \"Хоровод\" + запас", "Контроллер движений «leap motion»", "прим.: Покупался в 20 году, списан был в 25. После инвентар. Поставим на баланс ПВГ", 2, 0], ["Проект \"Хоровод\" + запас", "Телевизор «DEXP 55UCGQ1» 55\"", "4K UltraHD, 3840x2160, 60 гц.", 1, 0], ["Проект \"Хоровод\" + запас", "Сенсорная рамка 55\"", "", 1, 0], ["Проект \"Хоровод\" + запас", "Телевизор «DEXP 50UCY3/G» 50\"", "4K UltraHD, 3840x2160, 60 Гц", 1, 0], ["Проект \"Хоровод\" + запас", "Телевизор LG 27LB70006LA 27\"", "FullHD, 1920x1080, 60 Гц", 1, 0], ["Проект \"Хоровод\" + запас", "Сенсорная рамка 27\"", "", 1, 1], ["Проект \"Хоровод\" + запас", "Кинетическая раздвижная LED-колонна", "Высота колонны 3,5 м Кол-во секций 10 Всего экранов 150 Общая площадь отображения 2400 х 3200 мм.", 1, 1], ["Проект \"Хоровод\" + запас", "ПК «ARDOR GAMING NEO M277»", "Ядер 6, оперативная память 16, видеопамять 8 Gb; прим.: Какая видео карта стоит - смогу сказать позже, как пройдем по выставке и проверим", 1, 0], ["Проект \"Хоровод\" + запас", "ПК «ARDOR GAMING NEO M277»", "Ядер 6, оперативная память 16, видеопамять 8 Gb; прим.: Какая видео карта стоит - смогу сказать позже, как пройдем по выставке и проверим", 1, 0], ["Проект \"Хоровод\" + запас", "ПК «ARDOR GAMING NEO M173»", "Ядер 6, оперативная память 16, видеопамять 8 Gb; прим.: Какая видео карта стоит - смогу сказать позже, как пройдем по выставке и проверим", 1, 0], ["Проект \"Хоровод\" + запас", "Монитор DEXP 22\"", "", 4, 0], ["Проект \"Хоровод\" + запас", "ПК - MSI MAG Infinite S3 14NUE5-2283XRU", "прим.: Какая видео карта стоит - смогу сказать позже, как пройдем по выставке и проверим", 1, 1], ["Проект \"ДДВ\"", "Сенсорный дисплей управления контентом 7\" для управление контентом", "Диагональ не менее 7” Разрешение 1080х1080, кол-во одновременно касаний 1; прим.: На балансе прописан как \"Сенсорный дисплей управления контентом\"", 1, 1], ["Проект \"ДДВ\"", "Проектор Epson EH-TW750. 3200Lm", "Разрешение 1920х1080, яркость 3200 Lm", 1, 1], ["Проект \"ДДВ\"", "Проектор Epson EH-TW650", "прим.: проектор используется \"Epson EH-TW650\" но он был списан 18 августа 2021 года. И у него 3100 Lm а не как заявлено 3200. Т", 1, 0], ["Проект \"ДДВ\"", "Микрофон Проводное подключение, частота 50-16000Гц", "прим.: На балансе нет, скорее всего покупали давно за наличные", 1, 0], ["Проект \"ДДВ\"", "ПК - «ARDOR GAMING NEO M277»", "12th gen Intel core i5-12400f, Оперативки 16 гб, 1024 гб, Видеокарта 5060 8гб видеопамяти", 1, 0], ["Проект \"ДДВ\"", "Голографические колбы", "Диагональ экрана не менее 21.5\", разрешение не менее 1920х1080, высота 638мм, ширина 355мм", 4, 1], ["Проект \"ДДВ\"", "Веб-камера \"Logitech UHD BRIO\"", "Разрешение до 4096x2160, мегапикселей 8 Мп", 2, 1], ["Проект \"ДДВ\"", "ПК", "Корпус Chieftec VISIO [GM-30W-TG-OP] белый, Amd ryzen 9 9950x3d, 16-core, Оперативки 32 гб, 1024 гб ssd, Видеокарта 5090 32 гб видеопамяти; прим.: ПК собран из разных комплектующих", 1, 0], ["Проект \"ДДВ\"", "Проектор Epson EН-LS100", "Разрешение 1920х1080, яркость 4000 Lm", 1, 1], ["Проект \"ДДВ\"", "ПК - «ARDOR GAMING NEO M277»", "12th gen Intel core i5-12400f, Оперативки 16 гб, 1024 гб, Видеокарта 5060 8гб видеопамяти", 1, 0], ["Проект \"ДДВ\"", "Телевизор LED 85\" iFFALCON 85U75", "4K UltraHD, 144 Гц,Smart TV", 7, 1], ["Проект \"ДДВ\"", "Веб-камера \"Logitech BRIO\"", "", 1, 1], ["Проект \"ДДВ\"", "ПК ARDOR Gaming NEO M308", "Amd ryzen 5 7500f 6-core, Оперативки 32 гб, Видеокарта 5060 8 гб видеопамяти", 1, 0], ["Проект \"ДДВ\"", "Система интерактивных напольных сенсорных панелей с RGB/RGBW-индикацией и…", "Система интерактивных напольных сенсорных панелей с RGB/RGBW-индикацией и управлением по RS-485/DMX", 1, 1], ["Проект \"ДДВ\"", "Монитор Liyama 27\" ProLite T2754MSC-В1AG", "разрешение 1920x1080, частота обновления экрна 60 Гцс", 2, 1], ["Проект \"ДДВ\"", "Телевизор Xiaomi 75\" TV A Pro 75", "", 2, 1], ["Проект \"ДДВ\"", "Wifi роутер", "", 1, 0], ["Проект \"ДДВ\"", "Планшет 12.7\" Lenovo Xiaoxin Pad Pro 12.7", "", 4, 0], ["Проект \"ДДВ\"", "MSI MAG Infinite S3 14NUE5-2283XRU (i5-14400F, 4070S, 32gb, 954gb)", "", 1, 1], ["Проект \"ДДВ\"", "Телевизор DEXP 43\" F43D700Q", "", 1, 1], ["Проект \"ДДВ\"", "Ноутбук Asus TUF FA506NCQ-HN033(R7 170, RTX 3050, 16GB, 512SSD", "", 6, 0], ["Склад ВДК / Телевизоры", "32\" DEXP H32D7300K #1", "", 2, 0], ["Склад ВДК / Телевизоры", "32\" PHILIPS 32PHS5505/60 #1", "", 2, 0], ["Склад ВДК / Телевизоры", "32\"LG 32LN5076BPLD", "", 1, 0], ["Склад ВДК / Телевизоры", "43\"DEXP F43D700Q #1", "", 3, 1], ["Склад ВДК / Телевизоры", "48\"Sony KDL-48wd653", "", 1, 0], ["Склад ВДК / Телевизоры", "50\" DEXP U50H8050E/G", "", 1, 0], ["Склад ВДК / Телевизоры", "55\" Sumsung UE55J6200AU", "", 1, 0], ["Склад ВДК / Телевизоры", "55\"DEXP U55E7000M #1", "", 6, 0], ["Склад ВДК / Телевизоры", "55\" Xiaomi l55ma-sru #1", "", 1, 0], ["Склад ВДК / Компьютеры", "ПК Jupiter P347(i5-10400F, 1060ti, 16gb, 500gb)", "", 1, 0], ["Склад ВДК / Компьютеры", "Ardor Gaming NEO M172(i5 12400F, 4060 8gb, 16gb, 1TB)", "", 1, 0], ["Склад ВДК / Компьютеры", "Ardor Gaming NEO M173(i5 12400F, 4060 8gb, 16gb, 1TB) #1", "", 2, 0], ["Склад ВДК / Компьютеры", "DEXP JUPITER P347(I5 10400F, 1660TI 6GB, 32GB, 500GB)", "", 1, 0], ["Склад ВДК / Проекторы", "Epson EH-TW740 #8", "", 1, 0], ["Склад ВДК / Проекторы", "Epson EH-TW650 #5", "", 2, 0], ["Склад ВДК / Планшеты + VR", "lenovo Xiaoxin IdeaPadPro 12.7 TB371FC #7", "", 3, 0], ["Склад ВДК / Планшеты + VR", "Vr meta 3 #3", "", 1, 0], ["Склад ВДК / Планшеты + VR", "Samsung TAB 7 SM-T870", "", 2, 0], ["Склад ВДК / Планшеты + VR", "Redmi Pad SE 23073RPBFG", "", 1, 0], ["Склад ВДК / Планшеты + VR", "HUAWEI MediaPad M5 CMR-W09 #1", "", 4, 0], ["Склад ВДК / Планшеты + VR", "lenovo Xiaoxin IdeaPadPro 12.7 TB371FC #1", "", 2, 0], ["Склад ВДК / Планшеты + VR", "Lenovo TB-X606X", "", 1, 0], ["Склад ВДК / Камеры", "Logitech 4K Ultra HD Webcam BRIO #5", "", 1, 1], ["Есть паспорт, нет в таблице склада", "Дым-машины", "STAGE4 / Involight", 1, 1], ["Есть паспорт, нет в таблице склада", "Козловой кран ручной", "г/п 2,0 т", 1, 1], ["Есть паспорт, нет в таблице склада", "Штабелер ручной гидравлический", "OXLIFT серия HS", 1, 1], ["Есть паспорт, нет в таблице склада", "Перекидное табло", "42 модуля", 1, 1], ["Есть паспорт, нет в таблице склада", "Поворотная платформа Ø500 мм", "", 1, 1], ["Есть паспорт, нет в таблице склада", "Поворотная платформа SD2100", "Vision Technology", 1, 1], ["Есть паспорт, нет в таблице склада", "Роборука", "FR3 (6 осей)", 1, 1]];
+const SEED=[["Веб-камера", "Logitech BRIO"], ["Голографическая колба 21,5\"", ""], ["Дым-машины", "STAGE4 (Novacorp Inc.) и Involight (INVGROUP Germany)"], ["Интерактивная сенсорная напольная панель («кочки»)", "Vision Technology (Shenzhen) Co., Ltd"], ["Козловой кран ручной", "ИП Ильев Д. Б., изготовлен 07.10.2025"], ["Штабелер ручной гидравлический", "OXLIFT серия HS"], ["Круглый сенсорный экран управления контентом 7\"", "CircleScreen: Waveshare 7\" + Raspberry Pi 5"], ["Перекидное табло (электромеханический дисплей с откидными карточками)", "Модульная конструкция, 42 модуля"], ["Компьютер", "MSI MAG Infinite S3 (B938)"], ["Поворотная платформа Ø500 мм", ""], ["Поворотная платформа SD2100", "Vision Technology (Shenzhen) Co., Ltd, Китай"], ["Проектор лазерный", "Epson EH-LS100"], ["Проекторы", "Epson EH-TW750 / EH-TW710"], ["Раздвижная и вращающаяся колонна", "LED-колонна, ПО ZDXZ_Controller"], ["Роборука", "FR3 (6 осей)"], ["Светодиодные шланги («лианы»)", "Шланг Ø22 мм (LED 2835 RGB, TM1934); контроллеры H807SA; БП H-PF400-24"], ["Светодиодный куб", "P2Cube, Visualpower HK; видеопроцессор Mooncell M32"], ["Телевизор 43\"", "DEXP F43D7000Q"], ["Телевизор 75\"", "Xiaomi TV A Pro 75"], ["Телевизор 85\"", "iFFALCON 85U75"], ["Сенсорный монитор 27\"", "iiyama ProLite T2754MSC-B1AG"], ["Сенсорная рамка 27\"", ""], ["Сенсорная рамка 75\"", "TachLab TL-IR 75 (инфракрасная)"]];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const LS='eq-zones-v1';
+
+let S=null; // persisted state
+let curZone=null, curSlide=0;
+let slides=[]; // {img, lines}
+let q='';
+let db=null, assets=null, dbReady=false, saveT=null;
+
+const seedEq=()=>SEED2.map(([g,n,m,q,p])=>({id:'e'+uid(),group:g,name:n,model:m,qty:q,pass:!!p}));
+function fresh(){const f={halls:[{id:'h'+uid(),name:'Зал 1'}],zones:[],eq:seedEq(),eqVer:2,as:{},pres:null};return f}
+/* v3: rows with the same name in one section (e.g. two 21,5" holo flasks with separate inventory codes) become one card; placed units move with them */
+function mergeDups(){
+  if((S.eqVer||0)>=3)return false;
+  // fuller names (model kept): items still in seed order get the new name
+  SEED2.forEach(([g,n,m],i)=>{const e=S.eq[i];if(e&&e.group===g){e.name=n;e.model=m}});
+  const first={};const out=[];
+  for(const e of S.eq){
+    const k=(e.group||'')+'|'+low(e.name).replace(/[^a-zа-я0-9]/g,'');
+    const f=first[k];
+    if(!f){first[k]=e;out.push(e);continue}
+    for(let i=1;i<=e.qty;i++){const a=S.as[key(e.id,i)];delete S.as[key(e.id,i)];if(a)S.as[key(f.id,f.qty+i)]=a}
+    f.qty+=e.qty;if(e.model&&e.model!==f.model)f.model=(f.model?f.model+' | ':'')+e.model;f.pass=f.pass||e.pass;
+  }
+  S.eq=out;S.eqVer=3;return true;
+}
+/* v2: the warehouse table (Склад Тарный/Хор/ДДВ/ВДК) replaces the passport-only list; items already placed are kept */
+function migrateEq(){
+  if((S.eqVer||0)>=2)return false;
+  const used=new Set(Object.keys(S.as).map(k=>k.split('#')[0]));
+  const keep=S.eq.filter(e=>used.has(e.id)).map(e=>({...e,group:'Прежний список'}));
+  S.eq=[...seedEq(),...keep];S.eqVer=2;return true;
+}
+function norm(s){s=s&&typeof s==='object'?s:{};s.halls=Array.isArray(s.halls)?s.halls:[];s.zones=Array.isArray(s.zones)?s.zones:[];s.eq=Array.isArray(s.eq)?s.eq:[];s.as=s.as&&typeof s.as==='object'?{...s.as}:{};if(!s.halls.length)s.halls=[{id:'h'+uid(),name:'Зал 1'}];return s}
+
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
+
+/* ---------- persistence ---------- */
+function persist(){
+  try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+  window.claude?.hot?.snapshot?.(()=>({cz:curZone,cs:curSlide}));
+  if(window.WEB){if(window.SYNC)window.SYNC.push(S);else $('saveSt').textContent='· сохранено в этом браузере';return}
+  if(!db||!dbReady){$('saveSt').textContent=db?'':'· сохранено в этом браузере';return}
+  $('saveSt').textContent='· сохранение…';
+  clearTimeout(saveT);
+  saveT=setTimeout(async()=>{try{await db.doc('plan/main').set(JSON.parse(JSON.stringify(S)));$('saveSt').textContent='· сохранено'}catch(e){$('saveSt').textContent='· не удалось сохранить в облако, копия в браузере'}},600);
+}
+function boot(){
+  let ls=null;try{ls=JSON.parse(localStorage.getItem(LS))}catch(e){}
+  const P=window.PRESET;
+  S=ls?norm(ls):(P?norm(JSON.parse(JSON.stringify(P.state))):fresh());migrateEq();mergeDups();
+  if(P&&P.slides){slides=P.slides.map(x=>({img:x.img,lines:[...(x.lines||[])],text:x.text||'',head:x.head||''}));lastDet=P.det||null;if(!S.pres)S.pres={name:P.name||'Презентация',kind:'pdf',n:slides.length,stored:true}}
+  const hd=window.claude?.hot?.data; if(hd){curZone=hd.cz||null;curSlide=hd.cs|0}
+  tab(S.zones.length?'work':'setup');
+  renderAll();
+  initCaps();
+}
+async function initCaps(){
+  if(window.WEB){$('saveSt').textContent='· сохранено в этом браузере';if(window.SYNC)window.SYNC.start(()=>S,d=>{S=norm(d);migrateEq();mergeDups();if(curZone&&!S.zones.find(z=>z.id===curZone))curZone=null;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}renderAll()},t=>$('saveSt').textContent=t);if(!slides.length&&S.pres)loadPresFromAsset();return}
+  try{assets=await window.claude?.use?.('assets')}catch(e){assets=null}
+  try{db=await window.claude?.use?.('db')}catch(e){db=null}
+  if(!db){$('saveSt').textContent='· сохранено в этом браузере';if(S.pres)loadPresFromAsset();return}
+  const hadZones=S.zones.length>0;
+  $('saveSt').textContent='· загрузка…';
+  const to=setTimeout(()=>{if(!dbReady)$('saveSt').textContent='· облако не отвечает, работа в браузере'},10000);
+  try{
+    const snap=await db.doc('plan/main').get();
+    clearTimeout(to);
+    if(snap.exists){S=norm(JSON.parse(JSON.stringify(snap.data())))}
+    dbReady=true;$('saveSt').textContent='· сохранено';
+    if(snap.exists){const a=migrateEq(),b=mergeDups();if(a||b)persist()}
+    if(!snap.exists&&ls_has())persist();
+  }catch(e){clearTimeout(to);$('saveSt').textContent='· облако недоступно, работа в браузере'}
+  if(curZone&&!S.zones.find(z=>z.id===curZone))curZone=null;
+  if(document.body.classList.contains('setup')&&!hadZones&&S.zones.length)tab('work');
+  renderAll();
+  if(S.pres)loadPresFromAsset();
+}
+function ls_has(){return S.zones.length||Object.keys(S.as).length||S.pres}
+
+/* ---------- libs ---------- */
+const libs={};
+function loadScript(src){return libs[src]||(libs[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('lib '+src));document.head.appendChild(s)}))}
+const PDFJS='lib/pdf.min.js',PDFW='lib/pdf.worker.min.js',JSZ='lib/jszip.min.js',XL='lib/xlsx.full.min.js';
+
+/* ---------- presentation ---------- */
+function presStatus(t){$('presBox').innerHTML='<div class="drop"><p>'+esc(t)+'</p></div>'}
+async function handlePresFile(f){
+  if(!f)return;
+  const isPdf=/\.pdf$/i.test(f.name)||f.type==='application/pdf', isPptx=/\.pptx$/i.test(f.name);
+  if(!isPdf&&!isPptx){toast('Нужен файл PDF или PPTX');return}
+  presStatus('Открываю «'+f.name+'»…');
+  let det;presName=f.name;
+  try{det=await parsePres(await f.arrayBuffer(),isPdf?'pdf':'pptx')}catch(e){console.log(e);presStatus('Не удалось открыть файл. Попробуйте сохранить презентацию в PDF.');return}
+  S.pres={name:f.name,kind:isPdf?'pdf':'pptx',n:slides.length,stored:false};
+  curSlide=0;lastDet=det;found=null;if(!autoAdd(det)){found=det}renderAll();persist();
+  storeSlides();
+}
+/* slides are kept as JPEG assets + one db doc with their text, so presentations of any size reopen */
+async function storeSlides(){
+  if(!assets||!db){toast('Презентация открыта. Сохранить её в облако здесь нельзя: при следующем открытии прикрепите файл снова');return}
+  const st=$('saveSt');
+  try{
+    const out=[];
+    for(let i=0;i<slides.length;i++){
+      st.textContent='· сохраняю слайды '+(i+1)+' / '+slides.length;
+      let id=null;if(slides[i].blob){const r=await assets.upload(slides[i].blob);id=r.id}
+      out.push({a:id,l:slides[i].lines,t:slides[i].text.slice(0,1500),h:slides[i].head||''});
+    }
+    await db.doc('plan/pres').set({name:S.pres.name,slides:out,det:lastDet?JSON.parse(JSON.stringify(lastDet)):null});
+    S.pres.stored=true;persist();toast('Презентация сохранена: '+slides.length+' слайдов');
+  }catch(e){console.log(e);st.textContent='';toast('Слайды не сохранились в облако: при следующем открытии прикрепите файл снова')}
+}
+async function loadPresFromAsset(){
+  if(!S.pres){renderPres();return}
+  if(S.pres.stored&&db){
+    presStatus('Загружаю «'+S.pres.name+'»…');
+    try{const sn=await db.doc('plan/pres').get();if(sn.exists){const d=sn.data();lastDet=d.det?JSON.parse(JSON.stringify(d.det)):null;slides=d.slides.map(s=>({img:s.a?'/_blob/'+encodeURIComponent(s.a):null,lines:[...(s.l||[])],text:s.t||'',head:s.h||''}));if(curSlide>=slides.length)curSlide=0;if(lastDet&&!S.zones.length){lastDet.hall=lastDet.hall&&!/^Zk$|^Зал \d+$/.test(lastDet.hall)?lastDet.hall:(presName=S.pres.name,hallName());autoAdd(lastDet)}if(ensureSubs())persist();renderAll();return}}catch(e){console.log(e)}
+  }
+  if(S.pres.asset){ // older saves kept the whole file
+    presStatus('Загружаю «'+S.pres.name+'»…');
+    try{const r=await fetch('/_blob/'+S.pres.asset);if(!r.ok)throw 0;await parsePres(await r.arrayBuffer(),S.pres.kind);renderAll();return}catch(e){console.log(e)}
+  }
+  slides=[];renderPres();
+}
+const isNum=t=>/^[\d\s.,:;HhХх×x"”'/|\-–—№#()]+$/.test(t);
+const hasLetters=t=>/[a-zа-яё]{2}/i.test(t);
+/* text items -> positioned segments (runs of words on one row) */
+function segments(items){
+  const it=[];
+  for(const o of items){const s=o.str;if(!s||!s.trim())continue;const t=o.transform;const h=Math.hypot(t[2],t[3])||Math.abs(t[3])||10;it.push({s,x:t[4],y:t[5],w:o.width||s.length*h*.5,h})}
+  it.sort((a,b)=>b.y-a.y||a.x-b.x);
+  const rows=[];
+  for(const o of it){let r=rows.find(r=>Math.abs(r.y-o.y)<Math.min(r.h,o.h)*.45);if(!r){r={y:o.y,h:o.h,a:[]};rows.push(r)}r.a.push(o)}
+  const segs=[];
+  for(const r of rows){
+    r.a.sort((a,b)=>a.x-b.x);let cur=null;
+    for(const o of r.a){
+      const gap=cur?o.x-(cur.x+cur.w):0;
+      if(cur&&gap<Math.max(cur.h,o.h)*1.1&&Math.abs(cur.h-o.h)<Math.max(cur.h,o.h)*.35){cur.t+=(gap>o.h*.12&&!/\s$/.test(cur.t)?' ':'')+o.s;cur.w=o.x+o.w-cur.x;cur.h=Math.max(cur.h,o.h)}
+      else{cur={t:o.s,x:o.x,y:o.y,w:o.w,h:o.h};segs.push(cur)}
+    }
+  }
+  for(const g of segs)g.t=g.t.replace(/\s+/g,' ').trim();
+  return segs.filter(g=>g.t);
+}
+async function parsePres(buf,kind){
+  slides=[];const raw=[];
+  if(kind==='pdf'){
+    await loadScript(PDFJS);await loadScript(PDFW);
+    const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=PDFW;
+    const pdf=await lib.getDocument({data:new Uint8Array(buf)}).promise;
+    for(let i=1;i<=pdf.numPages;i++){
+      presStatus('Обрабатываю слайд '+i+' из '+pdf.numPages+'…');
+      const p=await pdf.getPage(i);const vp0=p.getViewport({scale:1});const sc=Math.min(2,1400/vp0.width);const vp=p.getViewport({scale:sc});
+      const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+      await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+      const tc=await p.getTextContent();raw.push(segments(tc.items));
+      const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.8));c.width=c.height=0;p.cleanup();
+      slides.push({img:URL.createObjectURL(blob),blob});
+    }
+    pdf.destroy();
+  }else{
+    await loadScript(JSZ);
+    const zip=await window.JSZip.loadAsync(buf);
+    const names=Object.keys(zip.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>+a.match(/\d+/)[0]-+b.match(/\d+/)[0]);
+    const pres=await zip.file('ppt/presentation.xml')?.async('string');
+    let order=names;
+    if(pres){try{const rels=await zip.file('ppt/_rels/presentation.xml.rels').async('string');const rd=new DOMParser().parseFromString(rels,'application/xml');const map={};for(const r of rd.getElementsByTagName('Relationship'))map[r.getAttribute('Id')]='ppt/'+r.getAttribute('Target').replace(/^\/?ppt\//,'');const pd=new DOMParser().parseFromString(pres,'application/xml');const ids=[...pd.getElementsByTagName('p:sldId')].map(e=>map[e.getAttribute('r:id')]).filter(n=>n&&zip.file(n));if(ids.length)order=ids}catch(e){}}
+    let i=0;
+    for(const n of order){
+      i++;presStatus('Обрабатываю слайд '+i+' из '+order.length+'…');
+      const d=new DOMParser().parseFromString(await zip.file(n).async('string'),'application/xml');
+      const segs=[];
+      for(const sp of d.getElementsByTagName('p:sp')){
+        const ph=sp.getElementsByTagName('p:ph')[0];const isT=ph&&/title/i.test(ph.getAttribute('type')||'');
+        const off=sp.getElementsByTagName('a:off')[0];const x=+(off?.getAttribute('x')||0)/12700,y0=-(+(off?.getAttribute('y')||0)/12700);
+        let k=0;
+        for(const p of sp.getElementsByTagName('a:p')){const t=[...p.getElementsByTagName('a:t')].map(t=>t.textContent).join('').replace(/\s+/g,' ').trim();if(!t)continue;
+          const sz=[...p.getElementsByTagName('a:rPr')].map(r=>+r.getAttribute('sz')||0).reduce((a,b)=>Math.max(a,b),0)/100||(isT?40:18);
+          segs.push({t,x,y:y0-k*sz*1.2,w:t.length*sz*.5,h:isT?Math.max(sz,40):sz});k++}
+      }
+      raw.push(segs);
+      let img=null,blob=null;
+      try{
+        const rf=zip.file(n.replace('slides/','slides/_rels/')+'.rels');
+        if(rf){const rd=new DOMParser().parseFromString(await rf.async('string'),'application/xml');let best=null;
+          for(const r of rd.getElementsByTagName('Relationship')){const t=r.getAttribute('Target');if(!/\.(png|jpe?g|gif|webp)$/i.test(t))continue;const path=new URL(t,'http://x/ppt/slides/').pathname.slice(1);const f=zip.file(path);if(!f)continue;const sz=f._data?.uncompressedSize||0;if(!best||sz>best.sz)best={f,sz,ext:t.split('.').pop().toLowerCase()}}
+          if(best){const b=await best.f.async('blob');blob=new Blob([b],{type:'image/'+(best.ext==='jpg'?'jpeg':best.ext)});img=URL.createObjectURL(blob)}}
+      }catch(e){}
+      slides.push({img,blob});
+    }
+  }
+  return analyze(raw);
+}
+/* headings, hint chips and zone detection */
+function analyze(raw){
+  const n=raw.length,cnt={};
+  raw.forEach(sg=>new Set(sg.map(g=>low(g.t))).forEach(k=>cnt[k]=(cnt[k]||0)+1));
+  const rep=k=>cnt[k]>Math.max(3,n*.2);
+  raw.forEach((sg,i)=>{
+    const s=slides[i];
+    s.text=sg.map(g=>g.t).join(' ');
+    const c=sg.filter(g=>!rep(low(g.t))&&!isNum(g.t)&&hasLetters(g.t)&&g.t.length>=3);
+    const mx=Math.max(0,...c.map(g=>g.h));
+    s.head=c.filter(g=>g.h>=mx*.85).sort((a,b)=>b.y-a.y||a.x-b.x).map(g=>g.t).join(' ').slice(0,140);
+    // hints: headline-sized text only, in reading order; a slide full of same-size big words is decoration
+    const big=c.filter(g=>g.h>=mx*.75&&g.t.length<=60).sort((a,b)=>b.h-a.h).slice(0,10);
+    s.lines=[...new Set(big.sort((a,b)=>b.y-a.y||a.x-b.x).map(g=>g.t))];
+    if(big.length>=8&&big.every(g=>g.h>=mx*.8)&&big.every(g=>g.t===low(g.t))){s.lines=[];s.head=''}
+  });
+  if(curSlide>=slides.length)curSlide=0;
+  /* 1) numbered legend on a plan slide: "1 Пролог", "2 История…" */
+  let best=null;
+  raw.forEach((sg,i)=>{
+    const pairs={};
+    for(const g of sg){
+      let m=g.t.match(/^(\d{1,2})[.)]?\s+([^\d].{2,60})$/);
+      if(m&&hasLetters(m[2])){const k=+m[1];if(!pairs[k]||pairs[k].h<g.h)pairs[k]={name:m[2],h:g.h};continue}
+      if(!/^\d{1,2}$/.test(g.t))continue;
+      let cand=null;
+      for(const t of sg){if(t===g||!hasLetters(t.t)||isNum(t.t)||t.t.length<3||t.t.length>60)continue;const dx=t.x-(g.x+g.w);if(dx<-g.h*.3||dx>g.h*3.5)continue;if(Math.abs(t.y-g.y)>Math.max(g.h,t.h)*.7)continue;if(!cand||t.h>cand.h+1||(Math.abs(t.h-cand.h)<=1&&dx<cand.dx))cand={...t,dx}}
+      if(cand){const k=+g.t;if(!pairs[k]||pairs[k].h<cand.h)pairs[k]={name:cand.t,h:cand.h}}
+    }
+    const ks=Object.keys(pairs).map(Number).sort((a,b)=>a-b);
+    if(ks.length>=3&&ks[0]<=1&&(!best||ks.length>best.ks.length))best={i,ks,pairs};
+  });
+  let zones=[];
+  const stems=t=>low(t).split(/[^a-zа-я0-9]+/).filter(w=>w.length>=3&&!/^(область|обл|зона|зал)$/.test(w)).map(w=>w.slice(0,5));
+  const keyOf=t=>low(t).replace(/[^a-zа-я0-9]/g,'');
+  if(best){
+    zones=best.ks.map(k=>({num:k,name:cap(best.pairs[k].name)}));
+  }else{
+    /* 2) no legend: sections of consecutive slides sharing a heading */
+    const strip=t=>t.replace(/^(интерактив|планировочн\S*\s+решени\S*|паттерны|концепт[^|/]*графики)\s*[|/:—-]?\s*/i,'').replace(/\s*(обещания поездки|элементы к представлению).*$/i,'').trim();
+    let prev=null;
+    slides.forEach((s,i)=>{const h=strip(s.head);const k=stems(h).slice(0,3).join(' ');if(!k){prev=null;return}
+      if(prev&&prev.k===k){prev.cnt++}else{prev={k,name:cap(h.slice(0,60)),cnt:1,first:i};zones.push(prev)}});
+    const seen=new Set();zones=zones.filter(z=>z.cnt>=2&&!seen.has(z.k)&&seen.add(z.k));
+  }
+  /* match slides to zones by heading */
+  const own=new Array(n).fill(-1);
+  zones.forEach((z,zi)=>{z.st=stems(z.name);z.pages=[]});
+  slides.forEach((s,i)=>{if(best&&i===best.i)return;const hk=keyOf(s.head);let bz=-1,bl=0;
+    zones.forEach((z,zi)=>{if(z.st.length&&z.st.every(w=>hk.includes(w))){const l=z.st.join('').length;if(l>bl){bl=l;bz=zi}}});own[i]=bz});
+  // short runs of slides without a matching heading belong to the section before them
+  for(let i=0;i<n;i++){if(own[i]>=0||(best&&i===best.i))continue;let j=i;while(j<n&&own[j]<0&&!(best&&j===best.i))j++;const p=i>0?own[i-1]:-1;if(p>=0&&j-i<=5)for(let k=i;k<j;k++)own[k]=p;i=j}
+  own.forEach((zi,i)=>{if(zi>=0)zones[zi].pages.push(i+1)});
+  for(const z of zones){const photo=z.pages.find(p=>!/планиров/i.test(slides[p-1].head)&&slides[p-1].img)||z.pages[0]||null;z.slide=photo}
+  return{zones,plan:best?best.i+1:null,hall:hallName()};
+}
+const cap=t=>{t=t.replace(/\s+/g,' ').trim();return t.charAt(0).toUpperCase()+t.slice(1)};
+let presName='';
+function hallName(){const b=(presName||'').replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\b\d{2,4}([ ._-]\d{1,4})*\b/g,'').replace(/концепция|презентация/ig,'').replace(/\s+/g,' ').trim();return b?cap(b):'Зал '+(S.halls.length+1)}
+let found=null,lastDet=null;const zView={};
+$('bDetect').onclick=()=>{if(!slides.length){toast('Сначала прикрепите презентацию');return}if(!lastDet){toast('Прикрепите презентацию заново, чтобы найти зоны');return}found=JSON.parse(JSON.stringify(lastDet));renderFound();$('found').scrollIntoView({block:'nearest'})};
+function renderFound(){
+  const box=$('found');if(!box)return;
+  if(!found){box.hidden=true;return}
+  box.hidden=false;
+  const z=found.zones;
+  if(!z.length){box.innerHTML='<b>Зоны в презентации не нашлись автоматически.</b><p class="mut">Добавьте их вручную: откройте слайд, нажмите его заголовок и «Добавить».</p><button id="fClose">Понятно</button>';$('fClose').onclick=()=>{found=null;renderFound()};return}
+  const halls='<option value="new">Новый зал</option>'+S.halls.map(h=>'<option value="'+h.id+'">'+esc(h.name)+'</option>').join('');
+  box.innerHTML='<b>Найдено зон: '+z.length+'</b>'+(found.plan?' <span class="mut">· план с легендой на слайде '+found.plan+'</span>':' <span class="mut">· по заголовкам слайдов</span>')+
+   '<div class="frow"><label>Зал<select id="fHall">'+halls+'</select></label><label id="fNewL">Название нового зала<input id="fNew" value="'+esc(found.hall)+'"></label></div>'+
+   '<div class="flist">'+z.map((x,i)=>'<label class="fz"><input type="checkbox" data-fi="'+i+'" checked><input class="fn" data-fn="'+i+'" value="'+esc(x.name)+'" aria-label="Название зоны"><span class="mut">'+(x.pages.length?'сл. '+rng(x.pages):'слайдов не найдено')+'</span></label>').join('')+'</div>'+
+   '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="fAdd">Добавить отмеченные</button><button id="fClose">Скрыть</button></div>';
+  const sync=()=>{$('fNewL').hidden=$('fHall').value!=='new'};$('fHall').onchange=sync;sync();
+  $('fClose').onclick=()=>{found=null;renderFound()};
+  $('fAdd').onclick=()=>{
+    const pick=[];box.querySelectorAll('[data-fi]').forEach(c=>{if(c.checked)pick.push({...z[+c.dataset.fi],name:box.querySelector('[data-fn="'+c.dataset.fi+'"]').value.trim()})});
+    addFound($('fHall').value,$('fNew').value,pick);
+  };
+}
+function addFound(hid,newName,pick){
+  {const z=pick;
+    const plan=found?.plan||lastDet?.plan||null;
+    if(hid==='new'){const h={id:'h'+uid(),name:(newName||'').trim()||('Зал '+(S.halls.length+1)),plan};
+      const lone=S.halls.length===1&&!S.zones.length&&/^Зал 1$/.test(S.halls[0].name);if(lone)S.halls=[];S.halls.push(h);hid=h.id}
+    else{const h=S.halls.find(h=>h.id===hid);if(plan&&h&&!h.plan)h.plan=plan}
+    let add=0;
+    for(const x of z){const nm=x.name;if(!nm)continue;
+      if(S.zones.some(o=>o.hallId===hid&&low(o.name)===low(nm)))continue;S.zones.push({id:'z'+uid(),hallId:hid,name:nm,slide:x.slide,pages:x.pages});add++}
+    ensureSubs();found=null;tab('work');renderAll();persist();
+    const h=S.halls.find(h=>h.id===hid);toast('Зал «'+(h?.name||'')+'»: добавлено зон '+add+'. Выберите зону слева.');
+  }
+}
+function autoAdd(det){
+  if(!det?.zones?.length||S.zones.length)return false;
+  found=det;addFound('new',det.hall,det.zones.map(z=>({...z})));return true;
+}
+function rng(p){const o=[];let s=p[0],e=p[0];for(const x of p.slice(1)){if(x===e+1){e=x;continue}o.push(s===e?s:s+'–'+e);s=e=x}o.push(s===e?s:s+'–'+e);return o.join(', ')}
+function slideZones(i){return S.zones.filter(z=>z.slide===i+1)}
+function planOf(i){return S.halls.filter(h=>h.plan===i+1)}
+const low=t=>String(t||'').toLowerCase().replace(/ё/g,'е');
+function slideText(i){return low((slides[i]?.text||'')+' '+(slides[i]?.lines||[]).join(' '))}
+function matches(t){t=low(t).trim();if(!t)return[];const ws=t.split(/\s+/);return slides.map((_,i)=>i).filter(i=>{const x=slideText(i);return ws.every(w=>x.includes(w))})}
+function hitCls(i){if(!q.trim())return'';return matches(q).includes(i)?'hit':'dim'}
+function applySearch(){const h=matches(q);document.querySelectorAll('#thumbs [data-sl]').forEach(b=>{const i=+b.dataset.sl;b.classList.toggle('hit',!!q.trim()&&h.includes(i));b.classList.toggle('dim',!!q.trim()&&!h.includes(i))});const n=$('pqn');if(n)n.textContent=q.trim()?('найдено: '+h.length+(h.length?' · Enter — следующий':'')):'';const f=document.querySelector('#thumbs .hit');if(f&&q.trim())f.scrollIntoView({block:'nearest',inline:'nearest'})}
+/* auto-find: hall scheme = slide mentioning hall name + схема/план; zone photo = slide mentioning zone name */
+function autoPlan(h){if(h.plan||!slides.length)return null;const n=low(h.name);const c=slides.map((_,i)=>i).filter(i=>slideText(i).includes(n));return c.find(i=>/схем|план/.test(slideText(i)))??null}
+function autoPhoto(z){if(z.slide||!slides.length)return null;if(z.pages?.length)return z.pages[0]-1;const n=low(z.name);if(n.length<3)return null;const c=slides.map((_,i)=>i).filter(i=>slideText(i).includes(n));return c.find(i=>slides[i].img&&!/схем|план/.test(slideText(i)))??c[0]??null}
+function refCard(label,idx,auto){
+  if(idx==null||!slides[idx])return '<div class="ref">'+label+'<div class="no">Не найдено. Откройте нужный слайд и нажмите «Назначить» под ним.</div></div>';
+  const s=slides[idx];
+  return '<button class="ref" data-go="'+idx+'">'+label+' <span class="mut">· слайд '+(idx+1)+'</span>'+(s.img?'<img alt="" src="'+esc(s.img)+'">':'<div class="no">'+esc(s.head||'')+'</div>')+'</button>';
+}
+let refMode='zone';
+function renderRefs(){
+  const r=$('refs');const z=S.zones.find(z=>z.id===curZone);const t=z?topOf(z.id):null;
+  if(!slides.length){r.hidden=true;return}
+  const h=S.halls.find(h=>h.id===(z?z.hallId:S.halls[0]?.id));
+  let hp=h?.plan?h.plan-1:autoPlan(h||{});
+  // a zone's own floor plan ("Планировочные решения") wins over the whole-hall plan
+  const zplan=t?(t.planSlide||(t.pages||[]).find(p=>p<=slides.length&&/планиров/i.test(slides[p-1].head||''))):null;
+  if(zplan)hp=zplan-1;
+  let pg=[],zi=null,pos=-1;
+  if(t){pg=(t.pages||[]).filter(p=>p<=slides.length);zi=z.slide?z.slide-1:(t.slide?t.slide-1:autoPhoto(t));if(pg.length>1&&zView[t.id]!=null)zi=pg[zView[t.id]]-1;pos=pg.indexOf(zi+1)}
+  const showZone=!!t&&refMode==='zone'&&zi!=null;
+  const idx=showZone?zi:hp;const sl=idx!=null?slides[idx]:null;
+  const seg=t?'<div class="seg" role="tablist"><button role="tab" data-rm2="zone" aria-selected="'+showZone+'">Слайд зоны</button><button role="tab" data-rm2="map" aria-selected="'+(!showZone)+'">'+(zplan?'Планировка зоны':'Карта зала')+'</button></div>':'<div class="seg"><span class="mut">Карта зала</span></div>';
+  const nav=showZone&&pg.length>1?'<span class="snav"><button class="mini" data-zv="-1" aria-label="Предыдущий слайд зоны">‹</button>'+(pos<0?'–':pos+1)+' / '+pg.length+'<button class="mini" data-zv="1" aria-label="Следующий слайд зоны">›</button></span>':'';
+  r.innerHTML='<div class="vhead">'+seg+nav+'</div>'+(sl?'<button class="viewer" data-go="'+idx+'" aria-label="Открыть крупно">'+(sl.img?'<img alt="" src="'+esc(sl.img)+'">':'<span class="mut">'+esc(sl.head||'')+'</span>')+'</button>':'<div class="viewer"><span class="mut">Слайд не найден</span></div>');
+  r.hidden=false;
+  r.querySelectorAll('[data-rm2]').forEach(b=>b.onclick=()=>{refMode=b.dataset.rm2;renderRefs()});
+  r.querySelectorAll('[data-zv]').forEach(b=>b.onclick=()=>{const c=pos<0?0:pos;zView[t.id]=(c+(+b.dataset.zv)+pg.length)%pg.length;renderRefs()});
+  r.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const i=+b.dataset.go,x=slides[i];if(document.body.classList.contains('work')){$('lbB').innerHTML=x.img?'<img alt="Слайд '+(i+1)+'" src="'+esc(x.img)+'">':'<div class="txt">'+esc(x.text||'')+'</div>';$('lb').showModal()}else goSlide(i)});
+}
+function renderPres(){
+  const box=$('presBox');
+  if(!slides.length){
+    const hint=S.pres?'<p><b>'+esc(S.pres.name)+'</b> не загружена в этом сеансе. Прикрепите файл ещё раз.</p>':'<p><b>Перетащите сюда презентацию</b> или выберите файл</p>';
+    box.innerHTML='<div class="drop" id="drop">'+hint+'<p><button class="pri" id="bPick">Выбрать PDF или PPTX</button></p><p class="mut">PDF показывает слайды точь-в-точь. Из PPTX берутся текст и главная картинка слайда.</p></div>';
+    $('bPick').onclick=()=>$('fPres').click();bindDrop($('drop'));return;
+  }
+  const s=slides[curSlide];
+  const view=s.img?'<img alt="Слайд '+(curSlide+1)+'" src="'+esc(s.img)+'">':'<div class="txt">'+esc(s.text||'На слайде нет текста')+'</div>';
+  const zs=slideZones(curSlide);
+  box.innerHTML='<div class="stage" id="drop">'+view+'</div>'+
+   '<div class="slnav"><button id="pv" aria-label="Предыдущий слайд">←</button><b>Слайд '+(curSlide+1)+' / '+slides.length+'</b><button id="nx" aria-label="Следующий слайд">→</button><span class="mut" style="margin-left:auto">'+esc(S.pres?.name||'')+'</span></div>'+
+   (zs.length?'<div class="mut">Зоны этого слайда: '+zs.map(z=>'<button class="icon" data-gz="'+z.id+'"><u>'+esc(z.name)+'</u></button>').join(' ')+'</div>':'')+
+   '<div class="assign"><span>Этот слайд —</span><span>схема зала</span><select id="asH">'+S.halls.map(h=>'<option value="'+h.id+'">'+esc(h.name)+'</option>').join('')+'</select><button id="asHb">Назначить</button>'+(curZone?'<button id="asZb">Фото зоны «'+esc(S.zones.find(z=>z.id===curZone)?.name||'')+'»</button>':'')+'</div>'+
+   (planOf(curSlide).length?'<div class="mut">Схема зала: '+planOf(curSlide).map(h=>esc(h.name)).join(', ')+'</div>':'')+
+   '<div class="lines">'+s.lines.slice(0,24).map((l,i)=>'<button data-ln="'+i+'" title="Подставить в название зоны">'+esc(l.length>60?l.slice(0,60)+'…':l)+'</button>').join('')+'</div>'+
+   '<div class="srch"><input id="pq" type="search" placeholder="Поиск по тексту презентации: схема, название зоны…" value="'+esc(q)+'"><span class="mut" id="pqn"></span></div>'+
+   '<div class="thumbs" id="thumbs">'+slides.map((x,i)=>'<button data-sl="'+i+'" title="'+esc(x.head||'')+'" class="'+(i===curSlide?'on ':'')+(slideZones(i).length||planOf(i).length?'has ':'')+hitCls(i)+'" aria-label="Слайд '+(i+1)+'">'+(x.img?'<img loading="lazy" alt="" src="'+esc(x.img)+'">':'<img alt="">')+'<span>'+(i+1)+'</span></button>').join('')+'</div>';
+  $('pv').onclick=()=>goSlide(curSlide-1);$('nx').onclick=()=>goSlide(curSlide+1);
+  box.querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>goSlide(+b.dataset.sl));
+  box.querySelectorAll('[data-ln]').forEach(b=>b.onclick=()=>{$('inZone').value=s.lines[+b.dataset.ln];$('inZone').focus()});
+  box.querySelectorAll('[data-gz]').forEach(b=>b.onclick=()=>selectZone(b.dataset.gz));
+  bindDrop($('drop'));
+  $('asH').value=S.zones.find(z=>z.id===curZone)?.hallId||S.halls[0]?.id;
+  $('asHb').onclick=()=>{const h=S.halls.find(h=>h.id===$('asH').value);if(!h)return;h.plan=curSlide+1;renderAll();persist();toast('Слайд '+(curSlide+1)+' — схема зала «'+h.name+'»')};
+  if($('asZb'))$('asZb').onclick=()=>{const z=S.zones.find(z=>z.id===curZone);z.slide=curSlide+1;renderAll();persist();toast('Слайд '+(curSlide+1)+' — фото зоны «'+z.name+'»')};
+  const pq=$('pq');pq.oninput=()=>{q=pq.value;applySearch()};pq.onkeydown=e=>{if(e.key==='Enter'){const h=matches(q);if(h.length){const nx=h.find(i=>i>curSlide)??h[0];goSlide(nx);setTimeout(()=>{const p=$('pq');p.focus();p.setSelectionRange(p.value.length,p.value.length)},0)}}};
+  applySearch();
+  box.querySelector('.thumbs .on')?.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+function goSlide(i){if(!slides.length)return;curSlide=(i+slides.length)%slides.length;renderPres();persist()}
+function bindDrop(el){
+  el.ondragover=e=>{e.preventDefault();el.classList.add('over')};el.ondragleave=()=>el.classList.remove('over');
+  el.ondrop=e=>{e.preventDefault();el.classList.remove('over');handlePresFile(e.dataTransfer.files[0])};
+}
+
+/* ---------- halls & zones ---------- */
+const kids=zid=>S.zones.filter(z=>z.parent===zid);
+const tops=hid=>S.zones.filter(z=>z.hallId===hid&&!z.parent);
+const topOf=zid=>{const z=S.zones.find(z=>z.id===zid);return z?.parent?S.zones.find(x=>x.id===z.parent)||z:z};
+function ownCount(zid){let n=0;for(const k in S.as)if(S.as[k]===zid)n++;return n}
+function zoneCount(zid){return ownCount(zid)+kids(zid).reduce((s,k)=>s+ownCount(k.id),0)}
+function itemsOf(zid){const out=[];for(const e of S.eq){const ns=[];for(let i=1;i<=e.qty;i++)if(S.as[key(e.id,i)]===zid)ns.push(i);if(ns.length)out.push({e,ns})}return out}
+function dropZone(id){const z=S.zones.find(z=>z.id===id);if(!z)return;const ids=new Set([id,...kids(id).map(k=>k.id)]);for(const k in S.as)if(ids.has(S.as[k]))delete S.as[k];S.zones=S.zones.filter(x=>!ids.has(x.id));if(ids.has(curZone))curZone=null}
+function zrow(z,sub,work){
+  const n=sub?ownCount(z.id):zoneCount(z.id);
+  return '<div class="zone'+(sub?' sub':'')+(z.id===curZone?' on':'')+'" data-z="'+z.id+'" tabindex="0" role="button"><span class="nm">'+esc(z.name)+(z.slide?' <span class="sl">· слайд '+z.slide+'</span>':'')+'</span><span class="ct">'+(n||'')+'</span>'+
+   (sub?'':'<button class="icon" data-az="'+z.id+'" title="Добавить подзону">+</button>')+'<button class="icon" data-rz="'+z.id+'" title="Переименовать">✎</button><button class="icon" data-dz="'+z.id+'" title="Удалить">✕</button></div>';
+}
+function zitems(zid){
+  const it=itemsOf(zid);if(!it.length)return '';
+  return '<ul class="zi">'+it.map(i=>'<li draggable="true" data-mv="'+zid+'|'+i.e.id+'" title="Перетащите на другую зону, чтобы перенести"><span>'+esc(i.e.name)+(i.ns.length>1?' <span class="mut">× '+i.ns.length+'</span>':'')+'</span><button class="icon" data-rm="'+zid+'|'+i.e.id+'" title="Убрать одну" aria-label="Убрать '+esc(i.e.name)+'">✕</button></li>').join('')+'</ul>';
+}
+function renderTree(){
+  const work=document.body.classList.contains('work');
+  const sel=$('selHall');const keep=sel.value;
+  sel.innerHTML=S.halls.map(h=>'<option value="'+h.id+'">'+esc(h.name)+'</option>').join('');
+  const cz=S.zones.find(z=>z.id===curZone);
+  sel.value=S.halls.some(h=>h.id===keep)?keep:(cz?.hallId||S.halls[S.halls.length-1]?.id||'');
+  if(work&&!S.zones.length){$('tree').innerHTML='<p class="mut">Залов и зон пока нет. Прикрепите презентацию на вкладке <button class="icon" id="goSet" style="display:inline;padding:0"><u>«Презентация и зоны»</u></button>.</p>';$('goSet').onclick=()=>tab('setup');return}
+  const open=topOf(curZone)?.id;
+  $('tree').innerHTML=S.halls.map(h=>{
+    const zs=tops(h.id);
+    return '<div class="hall"><div class="hh"><span>'+esc(h.name)+(h.plan?' <span class="mut" style="font-weight:400">· схема: слайд '+h.plan+'</span>':'')+'</span><button class="icon" data-rh="'+h.id+'" title="Переименовать зал">✎</button><button class="icon" data-dh="'+h.id+'" title="Удалить зал">✕</button></div>'+
+     (zs.length?zs.map(z=>{
+       const ks=kids(z.id),exp=!work||z.id===open;
+       let s=zrow(z,false,work);
+       if(exp&&(ks.length||work)){
+         s+='<div class="zbox">'+(work?zitems(z.id):'')+ks.map(k=>zrow(k,true,work)+(work?zitems(k.id):'')).join('')+(work?'<button class="icon addsub" data-az="'+z.id+'">+ подзона</button>':'')+'</div>';
+       }
+       return s;
+     }).join(''):'<p class="mut" style="margin:6px 0">Зон пока нет</p>')+'</div>';
+  }).join('');
+  const t=$('tree');
+  t.querySelectorAll('[data-z]').forEach(e=>{
+    e.onclick=ev=>{if(ev.target.closest('button'))return;selectZone(e.dataset.z)};
+    e.onkeydown=ev=>{if(ev.key==='Enter'&&ev.target===e)selectZone(e.dataset.z)};
+    e.ondragover=ev=>{if(!drag)return;ev.preventDefault();ev.dataTransfer.dropEffect='copy';e.classList.add('over')};
+    e.ondragleave=()=>e.classList.remove('over');
+    e.ondrop=ev=>{ev.preventDefault();e.classList.remove('over');document.body.classList.remove('dragging');const d=drag;drag=null;if(d)placeUnit(d.e,d.n,e.dataset.z,d.from)};
+  });
+  t.querySelectorAll('[data-mv]').forEach(li=>li.ondragstart=ev=>{ev.stopPropagation();const[zid,eid]=li.dataset.mv.split('|');drag={e:eid,from:zid};document.body.classList.add('dragging')});
+  t.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const[zid,eid]=b.dataset.rm.split('|');const e=S.eq.find(x=>x.id===eid);for(let i=e.qty;i>=1;i--)if(S.as[key(eid,i)]===zid){delete S.as[key(eid,i)];break}renderTree();renderEq();persist()});
+  t.querySelectorAll('[data-az]').forEach(b=>b.onclick=()=>{const p=S.zones.find(z=>z.id===b.dataset.az);ask('Новая подзона в «'+p.name+'»',[['Название','','n']],v=>{const n=v.n.trim();if(!n)return;const k={id:'z'+uid(),hallId:p.hallId,parent:p.id,name:n,slide:null};S.zones.splice(S.zones.indexOf(p)+1+kids(p.id).length,0,k);curZone=k.id;renderAll();persist()})});
+  t.querySelectorAll('[data-rz]').forEach(b=>b.onclick=()=>{const z=S.zones.find(z=>z.id===b.dataset.rz);ask(z.parent?'Подзона':'Зона',[['Название',z.name,'n'],...(z.parent?[]:[['Зал',z.hallId,'h','hall']]),['Слайд с фото (номер)',z.slide||'','s']],v=>{if(v.n.trim())z.name=v.n.trim();if(v.h){z.hallId=v.h;kids(z.id).forEach(k=>k.hallId=v.h)}z.slide=parseInt(v.s)||null;renderAll();persist()})});
+  t.querySelectorAll('[data-dz]').forEach(b=>b.onclick=()=>{const z=S.zones.find(z=>z.id===b.dataset.dz);const n=zoneCount(z.id),k=kids(z.id).length;ask('Удалить '+(z.parent?'подзону':'зону')+' «'+z.name+'»'+(k?' и её подзоны ('+k+')':'')+'?'+(n?' Освободится единиц: '+n+'.':''),[],()=>{dropZone(z.id);renderAll();persist()})});
+  t.querySelectorAll('[data-rh]').forEach(b=>b.onclick=()=>{const h=S.halls.find(h=>h.id===b.dataset.rh);ask('Зал',[['Название',h.name,'n'],['Слайд со схемой зала (номер)',h.plan||'','p']],v=>{if(v.n.trim())h.name=v.n.trim();h.plan=parseInt(v.p)||null;renderAll();persist()})});
+  t.querySelectorAll('[data-dh]').forEach(b=>b.onclick=()=>{const h=S.halls.find(h=>h.id===b.dataset.dh);const zs=tops(h.id);ask('Удалить зал «'+h.name+'»'+(zs.length?' и его зоны ('+zs.length+')':'')+'?',[],()=>{zs.forEach(z=>dropZone(z.id));S.halls=S.halls.filter(x=>x!==h);if(!S.halls.length)S.halls.push({id:'h'+uid(),name:'Зал 1'});renderAll();persist()})});
+}
+let drag=null;
+/* one unit per drop: a dragged chip moves that unit, a dragged row takes the next free one */
+function placeUnit(eid,n,zid,from){
+  const e=S.eq.find(x=>x.id===eid);if(!e)return;
+  if(!n&&from){for(let i=e.qty;i>=1;i--)if(S.as[key(eid,i)]===from){n=i;break}}
+  if(!n){for(let i=1;i<=e.qty;i++)if(!S.as[key(eid,i)]){n=i;break}}
+  if(!n){toast('Свободных единиц «'+e.name+'» нет');return}
+  const was=S.as[key(eid,n)];
+  if(was===zid)return;
+  S.as[key(eid,n)]=zid;curZone=zid;
+  renderTree();renderEq();persist();
+  toast(e.name+(was?' перенесён':'')+' → '+zoneName(zid));
+}
+function detectSubs(z){
+  const out=[],seen=new Set();
+  const ok=nm=>!(/\?$/.test(nm)||nm===nm.toUpperCase()||nm.split(' ').filter(w=>w.length===1).length>=3);
+  const push=(nm,n,p)=>{nm=nm.replace(/\s+/g,' ').trim();if(!ok(nm))return;const k=low(nm).replace(/[^a-zа-я0-9]/g,'');if(!k||seen.has(k))return;seen.add(k);out.push({n,name:cap(nm),slide:p})};
+  for(const p of z.pages||[]){
+    const s=slides[p-1];if(!s)continue;const txt=s.text||'';let m;
+    // numbered items anywhere: "1. «Мастерская керамики»"
+    const rn=/(?:^|\s)(\d{1,2})[.)]\s*«([^»]{2,40})»/g;while((m=rn.exec(txt)))push(m[2],+m[1],p);
+    if(!/^\s*интерактив/i.test(s.head||''))continue;
+    // interactive slide: the row of quoted titles (quotes standing next to each other)
+    const all=[];const rq=/«([^»]{2,40})»/g;while((m=rq.exec(txt)))all.push({s:m.index,e:m.index+m[0].length,t:m[1]});
+    let best=[],run=[];
+    for(const q of all){if(run.length&&q.s-run[run.length-1].e>4){if(run.length>best.length)best=run;run=[]}run.push(q)}
+    if(run.length>best.length)best=run;
+    if(best.length<2&&all.length===1)best=all;
+    for(const q of best)push(q.t,null,p);
+  }
+  if(out.length&&out.every(x=>x.n!=null))out.sort((a,b)=>a.n-b.n);
+  return out;
+}
+function ensureSubs(){
+  if(!slides.length)return false;let ch=false;
+  for(const z of S.zones.filter(z=>!z.parent&&!z.subsDone&&z.pages?.length)){
+    const sub=detectSubs(z);z.subsDone=true;ch=true;
+    let at=S.zones.indexOf(z)+1+kids(z.id).length;
+    for(const x of sub){if(kids(z.id).some(k=>low(k.name)===low(x.name)))continue;S.zones.splice(at++,0,{id:'z'+uid(),hallId:z.hallId,parent:z.id,name:x.name,slide:x.slide})}
+  }
+  return ch;
+}
+function selectZone(id){
+  curZone=curZone===id?null:id;refMode='zone';
+  const z=S.zones.find(z=>z.id===curZone);
+  const zp=z?(z.slide?z.slide-1:autoPhoto(topOf(z.id))):null;
+  if(zp!=null&&slides[zp])curSlide=zp;
+  renderPres();
+  renderTree();renderEq();persist();
+}
+$('bAddZone').onclick=()=>{
+  const n=$('inZone').value.trim();if(!n){$('inZone').focus();toast('Введите название зоны или нажмите строку текста на слайде');return}
+  const z={id:'z'+uid(),hallId:$('selHall').value,name:n,slide:slides.length?curSlide+1:null};
+  S.zones.push(z);$('inZone').value='';curZone=z.id;renderAll();persist();
+};
+$('inZone').onkeydown=e=>{if(e.key==='Enter')$('bAddZone').click()};
+$('bAddHall').onclick=()=>ask('Новый зал',[['Название','Зал '+(S.halls.length+1),'n']],v=>{const n=v.n.trim();if(!n)return;const h={id:'h'+uid(),name:n};S.halls.push(h);renderTree();$('selHall').value=h.id;persist()});
+
+/* ---------- equipment ---------- */
+const key=(eid,n)=>eid+'#'+n;
+function zoneName(zid){const z=S.zones.find(z=>z.id===zid);if(!z)return'';const p=z.parent?S.zones.find(x=>x.id===z.parent):null;return (p?p.name+' / ':'')+z.name}
+function used(e){let n=0;for(let i=1;i<=e.qty;i++)if(S.as[key(e.id,i)])n++;return n}
+function inZone(eid,zid){const e=S.eq.find(x=>x.id===eid);let n=0;if(e)for(let i=1;i<=e.qty;i++)if(S.as[key(eid,i)]===zid)n++;return n}
+function takeOut(eid,zid){const e=S.eq.find(x=>x.id===eid);if(!e)return;for(let i=e.qty;i>=1;i--)if(S.as[key(eid,i)]===zid){delete S.as[key(eid,i)];break}renderTree();renderEq();persist()}
+const imgOf=e=>e.img||IMGN[e.name]||null;
+/* equipment categories for the board (by name; checked in this order) */
+const CATS=[['Сеть, крепления, периферия',/роутер|wifi|мфу|креплен/i],['Телевизоры',/телевизор|\bTV\b|^\d+"\s*(dexp|philips|lg|sony|sumsung|samsung|xiaomi)/i],['Сенсорные рамки',/рамк/i],['Интерактив и спецэффекты',/напольн|роборук|платформ|табло|дым/i],['Сенсорные экраны',/сенсорн|touch/i],['Мониторы и дисплеи',/монитор|дисплей/i],['Проекторы',/проектор|пректор|epson|barco|hisense/i],['Ноутбуки',/ноутбук/i],['Планшеты',/планшет|pad\b|pad |tab |mediapad|tb-x|xiaoxin/i],['VR и трекинг',/\bvr\b|leap motion|контроллер движ/i],['Компьютеры',/^пк|пк |ardor|jupiter|msi mag|компьютер|видеокарт/i],['Звук',/колонк|саундбар|микрофон|аудио/i],['Камеры',/камер|webcam|brio/i],['LED и голография',/колб|cube|куб|колонн|лиан|led.модул|шланг/i],['Такелаж и склад',/кран|штабел|стел|конвейер/i]];
+function catOf(e){const t=e.name+' '+(e.group||'');for(const [c,r] of CATS)if(r.test(e.name)||(c==='Телевизоры'&&/Телевизоры/.test(e.group||'')))return c;return 'Прочее'}
+const CAT_ORDER=['Телевизоры','Мониторы и дисплеи','Сенсорные экраны','Сенсорные рамки','Проекторы','LED и голография','Интерактив и спецэффекты','Компьютеры','Ноутбуки','Планшеты','VR и трекинг','Звук','Камеры','Сеть, крепления, периферия','Такелаж и склад','Прочее'];
+const catIdx=c=>{const i=CAT_ORDER.indexOf(c);return i<0?99:i};
+const srcOf=g=>(g||'').replace(/^Склад: /,'').replace(/^Проект /,'').replace(/"/g,'').replace(/^Склад ВДК.*$/,'ВДК').replace(/^Есть паспорт, нет в таблице склада$/,'нет на складе').replace(/ \+ запас$/,'');
+function renderEq(){
+  const z=S.zones.find(z=>z.id===curZone);
+  $('cur').textContent=z?zoneName(z.id)+' · нажмите карточку, чтобы добавить, или перетащите её на любую зону слева':'Выберите зону слева или перетащите карточку прямо на зону';
+  renderRefs();
+  const gs=[...new Set(S.eq.map(e=>e.group||'Без раздела'))],gsel=$('eqGroup'),gv=gsel.value;
+  if(gsel.dataset.k!==gs.join('|')){gsel.innerHTML='<option value="">Все склады и проекты</option>'+gs.map(g=>'<option>'+esc(g)+'</option>').join('');gsel.value=gs.includes(gv)?gv:'';gsel.dataset.k=gs.join('|')}
+  const q=low($('eqSearch').value.trim()),gf=gsel.value;
+  const list=S.eq.filter(e=>(!gf||(e.group||'Без раздела')===gf)&&(!q||low(e.name+' '+e.model).includes(q))).map((e,i)=>({e,i,c:catOf(e)})).sort((a,b)=>catIdx(a.c)-catIdx(b.c)||a.i-b.i);
+  const cnt={};list.forEach(x=>cnt[x.c]=(cnt[x.c]||0)+1);
+  let html='',lastG=null,open=false;
+  for(const {e,c:g} of list){
+    if(g!==lastG){if(open)html+='</div>';html+='<div class="eqg">'+esc(g)+' <span>'+cnt[g]+'</span></div><div class="cards">';open=true;lastG=g}
+    const u=used(e),free=e.qty-u,mine=z?inZone(e.id,z.id):0,im=imgOf(e);
+    html+='<div class="card'+(free?'':' out')+(mine?' has':'')+'" draggable="true" data-de="'+e.id+'" title="'+esc(e.name+(e.model?'\n'+e.model:''))+'">'+
+      '<div class="ph'+(im?' im':'')+'">'+(im?'<img alt="" loading="lazy" src="'+esc(im)+'">':'<span>'+esc((e.name.match(/[A-Za-zА-Яа-яЁё]+/)||[''])[0])+'</span>')+'</div>'+
+      '<div class="cn">'+esc(e.name)+'</div>'+
+      '<div class="cf"><span>'+(free?'свободно '+free+' из '+e.qty:'все '+e.qty+' расставлены')+'</span><span class="src">'+esc(srcOf(e.group))+'</span>'+(e.pass?'<span class="pass">паспорт</span>':'')+'</div>'+
+      (mine?'<div class="cz"><button class="mini" data-minus="'+e.id+'" aria-label="Убрать одну из зоны">−</button><b>'+mine+' в зоне</b><button class="mini" data-plus="'+e.id+'" aria-label="Добавить ещё одну">+</button></div>':'')+
+      '<button class="edit" data-ee="'+e.id+'" title="Изменить позицию и количество" aria-label="Изменить '+esc(e.name)+'">✎</button></div>';
+  }
+  if(open)html+='</div>';
+  $('eqList').innerHTML=html||'<p class="mut">Ничего не найдено</p>';
+  const L=$('eqList');
+  L.querySelectorAll('.card').forEach(c=>{
+    c.onclick=ev=>{if(ev.target.closest('button'))return;addOne(c.dataset.de)};
+    c.ondragstart=()=>{drag={e:c.dataset.de,n:null};document.body.classList.add('dragging')};
+  });
+  L.querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>addOne(b.dataset.plus));
+  L.querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>takeOut(b.dataset.minus,curZone));
+  L.querySelectorAll('[data-ee]').forEach(b=>b.onclick=()=>editEq(b.dataset.ee));
+}
+function addOne(eid){if(!curZone){toast('Сначала выберите зону слева');return}placeUnit(eid,null,curZone)}
+function clickUnit(eid,n){
+  const k=key(eid,n),a=S.as[k];
+  if(!curZone){toast('Сначала выберите зал и зону');return}
+  if(a&&a!==curZone){toast('Занята: '+zoneName(a));return}
+  if(a===curZone)delete S.as[k];else S.as[k]=curZone;
+  renderEq();renderTree();persist();
+}
+function setQty(eid,v){
+  const e=S.eq.find(e=>e.id===eid);let q=Math.max(0,Math.min(999,parseInt(v)||0));
+  const lost=[];for(let i=q+1;i<=e.qty;i++)if(S.as[key(eid,i)])lost.push(i);
+  const apply=()=>{for(let i=q+1;i<=Math.max(e.qty,q);i++)delete S.as[key(eid,i)];e.qty=q;renderAll();persist()};
+  if(lost.length)ask('Единицы №'+lost.join(', ')+' уже расставлены. Снять их с зон?',[],apply,()=>renderEq());else apply();
+}
+function editEq(eid){
+  const e=S.eq.find(e=>e.id===eid);
+  ask('Позиция оборудования',[['Наименование',e.name,'n'],['Описание / модель',e.model,'m'],['Количество, шт.',String(e.qty),'q']],v=>{if(v.n.trim())e.name=v.n.trim();e.model=v.m.trim();renderAll();persist();if(String(e.qty)!==v.q.trim())setQty(eid,v.q)},null,()=>{ask('Удалить «'+e.name+'»'+(used(e)?' и убрать '+used(e)+' шт. из зон':'')+'?',[],()=>{for(let i=1;i<=e.qty;i++)delete S.as[key(eid,i)];S.eq=S.eq.filter(x=>x!==e);renderAll();persist()})});
+}
+$('bAddEq').onclick=()=>ask('Новая позиция',[['Наименование','','n'],['Модель / примечание','','m'],['Количество','1','q']],v=>{const n=v.n.trim();if(!n)return;S.eq.push({id:'e'+uid(),name:n,model:v.m.trim(),qty:Math.max(0,parseInt(v.q)||0)});renderAll();persist()});
+$('eqSearch').oninput=renderEq;$('eqGroup').onchange=renderEq;
+
+async function importEq(f){
+  if(!f)return;
+  try{
+    await loadScript(XL);
+    const wb=XLSX.read(await f.arrayBuffer());const ws=wb.Sheets[wb.SheetNames[0]];
+    const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+    let hi=rows.findIndex(r=>r.some(c=>/наименование|оборудование|название/i.test(String(c))));
+    if(hi<0)hi=0;const h=rows[hi].map(c=>String(c).toLowerCase());
+    const ni=h.findIndex(c=>/наименование|оборудование|название/.test(c)),mi=h.findIndex(c=>/модель|производ/.test(c)),qi=h.findIndex(c=>/кол-?во|количество|шт/.test(c));
+    if(ni<0){toast('Не нашёл столбец «Наименование»');return}
+    const items=rows.slice(hi+1).map(r=>({name:String(r[ni]).trim(),model:mi>=0?String(r[mi]).trim():'',qty:qi>=0?Math.max(0,parseInt(r[qi])||0):1})).filter(x=>x.name);
+    if(!items.length){toast('В таблице нет строк');return}
+    let add=0,upd=0;
+    const nk=t=>low(t).replace(/[^a-zа-я0-9]/g,'');
+    for(const it of items){const k=nk(it.name);const ex=S.eq.find(e=>nk(e.name)===k)||(k.length>5?S.eq.find(e=>{const j=nk(e.name);return j.length>5&&(j.startsWith(k)||k.startsWith(j))}):null);if(ex){if(qi>=0&&it.qty!==ex.qty){for(let i=it.qty+1;i<=ex.qty;i++)delete S.as[key(ex.id,i)];ex.qty=it.qty}if(it.model)ex.model=it.model;upd++}else{S.eq.push({id:'e'+uid(),group:'Загружено из таблицы',...it});add++}}
+    renderAll();persist();toast('Добавлено '+add+', обновлено '+upd+(qi<0?' (столбца с количеством нет, новым позициям поставлено по 1)':''));
+  }catch(e){console.log(e);toast('Не удалось прочитать таблицу')}
+}
+
+/* ---------- results ---------- */
+function rows(){
+  const out=[];
+  for(const h of S.halls)for(const z of tops(h.id)){
+    out.push({h,z,sz:null,items:itemsOf(z.id)});
+    for(const k of kids(z.id))out.push({h,z,sz:k,items:itemsOf(k.id)});
+  }
+  return out;
+}
+function renderRes(){
+  const R=rows();
+  if(!R.length){$('resTable').innerHTML='<p class="mut">Добавьте зоны и расставьте оборудование на вкладке «Расстановка».</p>'}
+  else{
+    let html='<table class="stack"><thead><tr><th>Оборудование</th><th>Описание</th><th>Кол-во</th></tr></thead><tbody>';let lastH=null;
+    for(const r of R){
+      if(r.h!==lastH){const tot=R.filter(x=>x.h===r.h).reduce((s,x)=>s+x.items.reduce((a,i)=>a+i.ns.length,0),0);html+='<tr class="hallrow"><td colspan="3">'+esc(r.h.name)+' · '+tot+' ед.'+(r.h.plan?' · схема: слайд '+r.h.plan:'')+'</td></tr>';lastH=r.h}
+      const t=r.sz||r.z;
+      html+='<tr class="'+(r.sz?'subrow':'zonerow')+'"><td colspan="3">'+(r.sz?'– ':'')+esc(t.name)+(t.slide?' <span class="mut">· слайд '+t.slide+'</span>':'')+'</td></tr>';
+      if(r.items.length)html+=r.items.map(i=>'<tr><td>'+esc(i.e.name)+'</td><td class="mut">'+esc(i.e.model)+'</td><td class="num">'+i.ns.length+'</td></tr>').join('');
+      else if(!r.sz&&!kids(r.z.id).length||r.sz)html+='<tr><td colspan="3" class="mut">Оборудование не выбрано</td></tr>';
+    }
+    $('resTable').innerHTML=html+'</tbody></table>';
+  }
+  $('sumTable').innerHTML='<table><thead><tr><th>Позиция</th><th>Всего</th><th>Расст.</th><th>Своб.</th></tr></thead><tbody>'+S.eq.map(e=>{const u=used(e);return '<tr><td>'+esc(e.name)+'</td><td class="num">'+e.qty+'</td><td class="num">'+u+'</td><td class="num"'+(e.qty-u===0&&e.qty?' style="color:var(--acc)"':'')+'>'+(e.qty-u)+'</td></tr>'}).join('')+'</tbody></table>';
+}
+function flat(){
+  const a=[['Зал','Схема зала (слайд)','Зона','Подзона','Слайд','Оборудование','Описание','Кол-во']];
+  for(const r of rows()){const t=r.sz||r.z;const base=[r.h.name,r.h.plan||'',r.z.name,r.sz?r.sz.name:'',t.slide||''];
+    if(!r.items.length){if(r.sz||!kids(r.z.id).length)a.push([...base,'—','',0])}
+    for(const i of r.items)a.push([...base,i.e.name,i.e.model,i.ns.length])}
+  return a;
+}
+function summary(){return[['Раздел','Оборудование','Описание','Паспорт','Всего','Расставлено','Свободно'],...S.eq.map(e=>{const u=used(e);return[e.group||'',e.name,e.model,e.pass?'есть':'',e.qty,u,e.qty-u]})]}
+$('bCopy').onclick=async()=>{const t=flat().map(r=>r.join('\t')).join('\n');try{await navigator.clipboard.writeText(t);toast('Таблица скопирована, вставьте в Excel')}catch(e){toast('Браузер не дал скопировать')}};
+$('bXlsx').onclick=async()=>{
+  try{
+    const dl=await window.claude?.use?.('downloads');
+    await loadScript(XL);
+    const wb=XLSX.utils.book_new();
+    const s1=XLSX.utils.aoa_to_sheet(flat());s1['!cols']=[{wch:22},{wch:10},{wch:28},{wch:26},{wch:8},{wch:44},{wch:30},{wch:8},{wch:20}];s1['!autofilter']={ref:s1['!ref']};
+    const s2=XLSX.utils.aoa_to_sheet(summary());s2['!cols']=[{wch:30},{wch:44},{wch:40},{wch:8},{wch:8},{wch:12},{wch:10}];
+    XLSX.utils.book_append_sheet(wb,s1,'По залам и зонам');XLSX.utils.book_append_sheet(wb,s2,'Сводка');
+    const data=new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'}));
+    const d=new Date();const p=n=>String(n).padStart(2,'0');
+    const fn='Расстановка_оборудования_'+p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+d.getFullYear()+'.xlsx';const blob=new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    if(dl)await dl.save({filename:fn,data:blob});else saveBlob(fn,blob);
+  }catch(e){console.log(e);toast('Файл не сохранён')}
+};
+
+function saveBlob(fn,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+$('bSaveJ').onclick=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');saveBlob('Расстановка_'+p(d.getDate())+'.'+p(d.getMonth()+1)+'_'+p(d.getHours())+'-'+p(d.getMinutes())+'.json',new Blob([JSON.stringify(S)],{type:'application/json'}))};
+$('bOpenJ').onclick=()=>$('fJ').click();
+$('fJ').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.zones)||!Array.isArray(d.eq))throw 0;S=norm(d);migrateEq();mergeDups();curZone=null;persist();renderAll();toast('Расстановка открыта: '+f.name)}catch(er){toast('Это не файл расстановки')}};
+if(!window.WEB)document.querySelectorAll('.webonly').forEach(b=>b.remove());
+/* ---------- dialog ---------- */
+function ask(title,fields,ok,cancel,del){
+  const d=$('dlg');$('dlgT').textContent=title;
+  $('dlgB').innerHTML=fields.map(([l,v,k,t])=>'<label style="display:grid;gap:2px;margin-bottom:8px;font-size:13px;color:var(--mut)">'+esc(l)+(t==='hall'?'<select data-k="'+k+'">'+S.halls.map(h=>'<option value="'+h.id+'"'+(h.id===v?' selected':'')+'>'+esc(h.name)+'</option>').join('')+'</select>':'<input data-k="'+k+'" value="'+esc(v)+'">')+'</label>').join('')+(del?'<button type="button" id="dlgDel" class="ghost" style="color:var(--acc);padding-left:0">Удалить позицию</button>':'');
+  $('dlgOk').textContent=fields.length?'Сохранить':'Да';
+  if(del)$('dlgDel').onclick=()=>{d.close('no');setTimeout(del,0)};
+  d.onclose=()=>{if(d.returnValue==='ok'){const v={};d.querySelectorAll('[data-k]').forEach(i=>v[i.dataset.k]=i.value);ok(v)}else cancel?.()};
+  d.returnValue='';d.showModal();d.querySelector('input')?.select();
+}
+
+/* ---------- tabs ---------- */
+function tab(m){$('tPlan').setAttribute('aria-selected',m==='work');$('tSet').setAttribute('aria-selected',m==='setup');$('tRes').setAttribute('aria-selected',m==='res');$('vPlan').hidden=m==='res';$('vRes').hidden=m!=='res';document.body.classList.toggle('work',m==='work');document.body.classList.toggle('setup',m==='setup');if(m==='res')renderRes();else renderTree()}
+$('tPlan').onclick=()=>tab('work');$('tSet').onclick=()=>tab('setup');$('tRes').onclick=()=>tab('res');
+$('fPres').onchange=e=>{handlePresFile(e.target.files[0]);e.target.value=''};
+$('bEqFile').onclick=()=>$('fEq').click();
+$('fEq').onchange=e=>{importEq(e.target.files[0]);e.target.value=''};
+
+function renderAll(){renderPres();renderFound();renderTree();renderEq();if(!$('vRes').hidden)renderRes()}
+addEventListener('dragend',()=>{document.body.classList.remove('dragging');setTimeout(()=>drag=null,0)});
+addEventListener('claude:export',e=>e.detail.setRows('#resTable',flat().slice(1).map(r=>({'Зал':r[0],'Схема зала (слайд)':String(r[1]),'Зона':r[2],'Подзона':r[3],'Слайд':String(r[4]),'Оборудование':r[5],'Модель':r[6],'Кол-во':String(r[7])}))));
+window.claude?.hot?.ready?window.claude.hot.ready(()=>boot()):boot();
+}
+</script>
+</body>
+</html>
