@@ -212,6 +212,7 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
 .pi{background:rgba(230,30,30,.8);border-color:#c00}.pi:not(.me){background:rgba(230,30,30,.4);border-color:#e57373}.pi.sel{outline:2px solid #fff;box-shadow:0 0 0 3px #c00}
 .prg{display:inline-flex;align-items:center;gap:4px;color:var(--mut);font-size:11px}.prg input{width:90px;accent-color:#111}.prg output{min-width:34px;color:#111}.rh{position:absolute;left:50%;top:-14px;width:9px;height:9px;margin-left:-5px;border-radius:50%;background:#fff;border:2px solid #c00;cursor:grab;pointer-events:auto;touch-action:none}.rh:before{content:'';position:absolute;left:2px;top:7px;width:1px;height:6px;background:#c00}
 .pbar .mini.on{background:#111;color:#fff;border-color:#111}
+.pi.shp,.pi.shp:not(.me){background:none;border:none}.pi svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.pi svg *{fill:rgba(230,30,30,.8);stroke:#c00;stroke-width:1;vector-effect:non-scaling-stroke}.pi:not(.me) svg *{fill:rgba(230,30,30,.4);stroke:#e57373}.pi.shp.sel{outline:none;box-shadow:none;filter:drop-shadow(0 0 2px #c00)}.pi .env{position:absolute;left:50%;top:50%;aspect-ratio:1;transform:translate(-50%,-50%);border:1px dashed #c00;border-radius:50%;pointer-events:none}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -609,15 +610,16 @@ const fm=v=>String(Math.round(v*100)/100).replace('.',',');
 function dimsOf(e){
   if(e.w>0&&e.d>0)return{w:+e.w,d:+e.d,o:!!e.round,src:'задано'};
   const t=(e.name+' '+(e.model||'')).toLowerCase(),sp=specOf(e),D=sp&&/"$/.test(sp.l)?sp.s:0,r=(w,d,o)=>({w,d,o:!!o,src:'примерно'});
-  if(/колб/.test(t))return r(.355,.355,1);
+  if(/колб/.test(t))return{...r(.355,.2775),sh:'d',src:'по паспорту'};
+  if(/лиан|шланг/.test(t))return{...r(.022,.022,1),src:'по паспорту, Ø22 мм'};
   if(/напольн|кочк/.test(t))return r(.5,.5,1);
   if(/кран/.test(t))return r(4.4,2);
   if(/штабелер/.test(t))return r(.6,1.2);
   if(/табло/.test(t))return r(2.24,.25);
   if(/sd2100/.test(t))return r(2.1,2.1,1);
   if(/платформ/.test(t))return r(.5,.5,1);
-  if(/cube|куб/.test(t))return r(1.92,1.92);
-  if(/колонн/.test(t))return r(.8,.8);
+  if(/cube|куб/.test(t))return{...r(3.135,2.715),sh:'hex',src:'по паспорту: куб 1920 мм на ребре-вершине'};
+  if(/колонн/.test(t))return{...r(.8,.693),sh:'tri',env:2.4,src:'по паспорту: треугольник 800 мм, раскрыто 2400 мм'};
   if(/роборук/.test(t))return r(.4,.4);
   if(/дым/.test(t))return r(.5,.3);
   if(/конвейер/.test(t))return r(3,.3);
@@ -654,6 +656,7 @@ function detectGrid(img){
 }
 const effW=(dm,p)=>dm.h&&p&&p.pt?dm.h:dm.w;
 const effD=(dm,p)=>{const hh=dm.h&&p&&p.pt?dm.w:dm.h;return hh&&p&&p.t?dm.d*Math.cos(p.t*Math.PI/180)+hh*Math.sin(p.t*Math.PI/180):dm.d};
+const SHP={d:'<path d="M30.9 0H324.1A177.5 177.5 0 1 1 30.9 0Z"/>',hex:'<polygon points="0,50 25,0 75,0 100,50 75,100 25,100"/>',tri:'<polygon points="50,0 100,100 0,100"/>'},SHV={d:'0 0 355 277.5',hex:'0 0 100 100',tri:'0 0 100 100'};
 const piT=p=>'translate(-50%,-50%) rotate('+(p.r||0)+'deg)';
 const DEF_M=50;
 function planScale(idx){S.scale=S.scale||{};return S.scale[idx]||DEF_M}
@@ -666,7 +669,7 @@ function planHtml(idx,sl){
     const [eid]=k.split('#'),e=S.eq.find(x=>x.id===eid);if(!e){delete S.pos[k];continue}
     const dm=dimsOf(e),ew=effW(dm,p),w=ew/M*100,ed=effD(dm,p);
     const me=curZone&&under(a,curZone);
-    o+='<div class="pi'+(dm.o?' rd':'')+(me?' me':'')+'" data-pk="'+esc(k)+'" style="left:'+(p.x*100)+'%;top:'+(p.y*100)+'%;width:'+w+'%;--hr:'+(ed/ew)+';transform:'+piT(p)+'" title="'+esc(e.name+'\n'+fm(dm.w)+' × '+fm(dm.d)+' м ('+dm.src+') · '+fullName(a))+'"><span>'+esc((specOf(e)||{}).l||'')+'</span></div>';
+    o+='<div class="pi'+(dm.o?' rd':'')+(dm.sh?' shp':'')+(me?' me':'')+'" data-pk="'+esc(k)+'" style="left:'+(p.x*100)+'%;top:'+(p.y*100)+'%;width:'+w+'%;--hr:'+(ed/ew)+';transform:'+piT(p)+'" title="'+esc(e.name+'\n'+fm(dm.w)+' × '+fm(dm.d)+' м ('+dm.src+') · '+fullName(a))+'">'+(dm.sh?'<svg viewBox="'+SHV[dm.sh]+'" preserveAspectRatio="none">'+SHP[dm.sh]+'</svg>':'')+(dm.env?'<b class="env" style="width:'+(dm.env/dm.w*100)+'%"></b>':'')+'<span>'+esc((specOf(e)||{}).l||'')+'</span></div>';
   }
   return '<div class="viewer pv" data-pv="'+idx+'"><img alt="" src="'+esc(sl.img)+'" draggable="false"><div class="pov">'+o+'</div>'+
     '<div class="ptools"><button class="mini" data-cal title="Задать масштаб по отрезку известной длины">'+(set?(S.scaleSrc&&S.scaleSrc[idx]==='grid'?'Сетка 1 м · ':'Масштаб: ')+String(Math.round(M*10)/10).replace('.',',')+' м по ширине':'Задать масштаб')+'</button><button class="mini" data-big title="Развернуть план">'+(planBig?'Свернуть':'⤢ Крупнее')+'</button></div>'+
@@ -1110,6 +1113,7 @@ function renderAll(){renderPres();renderFound();renderTree();renderEq();if(!$('v
 R.addEventListener('dragover',ev=>{if(!drag||!curZone)return;ev.preventDefault();ev.dataTransfer.dropEffect='copy';R.classList.add('over')});
 R.addEventListener('dragleave',ev=>{if(!R.contains(ev.relatedTarget))R.classList.remove('over')});
 R.addEventListener('drop',ev=>{if(!drag||!curZone)return;ev.preventDefault();R.classList.remove('over');document.body.classList.remove('dragging');const d=drag;drag=null;const pv=R.querySelector('.pv');if(pv&&dropOnPlan(d,ev,+pv.dataset.pv))return;placeUnit(d.e,d.n,curZone,d.from)});}
+addEventListener('keydown',ev=>{if((ev.key==='Delete'||ev.key==='Backspace')&&selPi&&S.pos&&S.pos[selPi]&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')&&!document.querySelector('dialog[open]')){ev.preventDefault();delete S.pos[selPi];selPi=null;persist();renderRefs()}});
 addEventListener('keydown',ev=>{if(ev.key==='Escape'&&planBig&&!document.querySelector('dialog[open]')){planBig=false;renderRefs()}});
 addEventListener('dragend',()=>{document.body.classList.remove('dragging');setTimeout(()=>drag=null,0)});
 addEventListener('claude:export',e=>e.detail.setRows('#resTable',flat().slice(1).map(r=>({'Зал':r[0],'Схема зала (слайд)':String(r[1]),'Зона':r[2],'Подзона':r[3],'Слайд':String(r[4]),'Оборудование':r[5],'Модель':r[6],'Кол-во':String(r[7])}))));
