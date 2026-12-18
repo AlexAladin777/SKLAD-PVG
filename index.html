@@ -210,6 +210,7 @@ tr.zonerow td{background:var(--card)}
 #refs.big{position:fixed;left:16px;top:16px;width:min(64vw,1200px);max-height:calc(100vh - 32px);overflow:auto;z-index:40;background:#fff;padding:12px;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.18)}#refs.big .pi span{display:block}
 body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.planbig .card{z-index:auto}
 .pi{background:rgba(230,30,30,.8);border-color:#c00}.pi:not(.me){background:rgba(230,30,30,.4);border-color:#e57373}.pi.sel{outline:2px solid #fff;box-shadow:0 0 0 3px #c00}
+.prg{display:inline-flex;align-items:center;gap:4px;color:var(--mut);font-size:11px}.prg input{width:90px;accent-color:#111}.prg output{min-width:34px;color:#111}.rh{position:absolute;left:50%;top:-14px;width:9px;height:9px;margin-left:-5px;border-radius:50%;background:#fff;border:2px solid #c00;cursor:grab;pointer-events:auto;touch-action:none}.rh:before{content:'';position:absolute;left:2px;top:7px;width:1px;height:6px;background:#c00}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -623,12 +624,12 @@ function dimsOf(e){
   if(/холодильник/.test(t))return r(.6,.65);
   if(/проектор|пректор|epson|barco|hisense/.test(t))return sp&&sp.s>=10000?r(.5,.45):r(.31,.25);
   if(/ноутбук/.test(t))return r(.36,.25);
-  if(/планшет|pad|tab\b/.test(t))return r(D?D*.0216:.25,.02);
+  if(/планшет|pad|tab\b/.test(t))return{...r(D?D*.0216:.25,.02),h:D?D*.0135:.17};
   if(/колонк/.test(t))return r(.2,.25);
   if(/саундбар/.test(t))return r(.9,.1);
   if(/камер|webcam|brio/.test(t))return r(.1,.03);
-  if(/рамк/.test(t)&&D)return r(D*.0225,.03);
-  if(D&&/телевизор|монитор|дисплей|экран|tv|^\d/.test(t))return r(D*.0221,/телевизор|tv/.test(t)?.08:.06);
+  if(/рамк/.test(t)&&D)return{...r(D*.0225,.03),h:D*.0129};
+  if(D&&/телевизор|монитор|дисплей|экран|tv|^\d/.test(t))return{...r(D*.0221,/телевизор|tv/.test(t)?.08:.06),h:D*.01245};
   if(/(^|\s)пк(?![а-яё])|компьютер|ardor|jupiter|msi mag|gaming/.test(t))return r(.2,.45);
   return r(.4,.4);
 }
@@ -650,6 +651,8 @@ function detectGrid(img){
   }catch(e){console.log('grid',e)}
   return 0;
 }
+const effD=(dm,p)=>dm.h&&p&&p.t?dm.d*Math.cos(p.t*Math.PI/180)+dm.h*Math.sin(p.t*Math.PI/180):dm.d;
+const piT=p=>'translate(-50%,-50%) rotate('+(p.r||0)+'deg)';
 const DEF_M=50;
 function planScale(idx){S.scale=S.scale||{};return S.scale[idx]||DEF_M}
 let planCal=null,planBig=false;
@@ -659,9 +662,9 @@ function planHtml(idx,sl){
   let o='';
   for(const k in S.pos){const p=S.pos[k];if(p.s!==idx)continue;const a=S.as[k];if(!a){delete S.pos[k];continue}
     const [eid]=k.split('#'),e=S.eq.find(x=>x.id===eid);if(!e){delete S.pos[k];continue}
-    const dm=dimsOf(e),rot=(p.r||0)%180===90,w=dm.w/M*100,h=dm.d/M*100;
+    const dm=dimsOf(e),w=dm.w/M*100,ed=effD(dm,p);
     const me=curZone&&under(a,curZone);
-    o+='<div class="pi'+(dm.o?' rd':'')+(me?' me':'')+'" data-pk="'+esc(k)+'" style="left:'+(p.x*100)+'%;top:'+(p.y*100)+'%;width:'+w+'%;--hr:'+(dm.d/dm.w)+';transform:translate(-50%,-50%) rotate('+(p.r||0)+'deg)" title="'+esc(e.name+'\n'+fm(dm.w)+' × '+fm(dm.d)+' м ('+dm.src+') · '+fullName(a))+'"><span>'+esc((specOf(e)||{}).l||'')+'</span></div>';
+    o+='<div class="pi'+(dm.o?' rd':'')+(me?' me':'')+'" data-pk="'+esc(k)+'" style="left:'+(p.x*100)+'%;top:'+(p.y*100)+'%;width:'+w+'%;--hr:'+(ed/dm.w)+';transform:'+piT(p)+'" title="'+esc(e.name+'\n'+fm(dm.w)+' × '+fm(dm.d)+' м ('+dm.src+') · '+fullName(a))+'"><span>'+esc((specOf(e)||{}).l||'')+'</span></div>';
   }
   return '<div class="viewer pv" data-pv="'+idx+'"><img alt="" src="'+esc(sl.img)+'" draggable="false"><div class="pov">'+o+'</div>'+
     '<div class="ptools"><button class="mini" data-cal title="Задать масштаб по отрезку известной длины">'+(set?(S.scaleSrc&&S.scaleSrc[idx]==='grid'?'Сетка 1 м · ':'Масштаб: ')+String(Math.round(M*10)/10).replace('.',',')+' м по ширине':'Задать масштаб')+'</button><button class="mini" data-big title="Развернуть план">'+(planBig?'Свернуть':'⤢ Крупнее')+'</button></div>'+
@@ -696,9 +699,16 @@ function bindPlan(r,idx){
   if(selPi&&S.pos[selPi]){
     const el=ov.querySelector('[data-pk="'+CSS.escape(selPi)+'"]');
     if(el){el.classList.add('sel');const tb=document.createElement('div');tb.className='pbar';const [eid]=selPi.split('#'),e=S.eq.find(x=>x.id===eid),dm=dimsOf(e);
-      tb.innerHTML='<b>'+esc(e.name)+'</b><span>'+fm(dm.w)+' × '+fm(dm.d)+' м</span><button class="mini" data-prot>Повернуть</button><button class="mini" data-psz>Размер</button><button class="mini" data-pdel>Убрать с плана</button>';
+      const P=S.pos[selPi];tb.innerHTML='<b>'+esc(e.name)+'</b><span data-pdim>'+fm(dm.w)+' × '+fm(effD(dm,P))+' м</span><label class="prg">Поворот <input type="range" min="0" max="359" step="1" value="'+Math.round(P.r||0)+'" data-pr><output>'+Math.round(P.r||0)+'°</output></label>'+(dm.h?'<label class="prg">Наклон <input type="range" min="0" max="90" step="1" value="'+Math.round(P.t||0)+'" data-pt><output>'+(P.t?Math.round(P.t)+'°':'стоит')+'</output></label>':'')+'<button class="mini" data-prot title="Повернуть на 90°">+90°</button><button class="mini" data-psz>Размер</button><button class="mini" data-pdel>Убрать с плана</button>';
       pv.appendChild(tb);
-      tb.querySelector('[data-prot]').onclick=()=>{const p=S.pos[selPi];p.r=((p.r||0)+90)%360;persist();renderRefs()};
+      tb.querySelector('[data-prot]').onclick=()=>{const p=S.pos[selPi];p.r=(Math.round(p.r||0)+90)%360;persist();renderRefs()};
+      const upd=()=>{el.style.transform=piT(P);el.style.setProperty('--hr',effD(dm,P)/dm.w);tb.querySelector('[data-pdim]').textContent=fm(dm.w)+' × '+fm(effD(dm,P))+' м'};
+      const rr=tb.querySelector('[data-pr]');rr.oninput=()=>{P.r=+rr.value;rr.nextElementSibling.textContent=rr.value+'°';upd()};rr.onchange=()=>persist();
+      const tt=tb.querySelector('[data-pt]');if(tt){tt.oninput=()=>{P.t=+tt.value;tt.nextElementSibling.textContent=P.t?P.t+'°':'стоит';upd()};tt.onchange=()=>persist()}
+      const hd=document.createElement('i');hd.className='rh';hd.title='Тяните, чтобы повернуть (Shift — шаг 15°)';el.appendChild(hd);
+      hd.onpointerdown=ev=>{ev.preventDefault();ev.stopPropagation();hd.setPointerCapture(ev.pointerId);const bx=el.getBoundingClientRect(),cx=bx.left+bx.width/2,cy=bx.top+bx.height/2;
+        hd.onpointermove=m=>{let a=Math.atan2(m.clientY-cy,m.clientX-cx)*180/Math.PI+90;a=(a+360)%360;if(m.shiftKey)a=Math.round(a/15)*15%360;P.r=Math.round(a);rr.value=P.r;rr.nextElementSibling.textContent=P.r+'°';upd()};
+        hd.onpointerup=()=>{hd.onpointermove=null;hd.onpointerup=null;persist()}};
       tb.querySelector('[data-pdel]').onclick=()=>{delete S.pos[selPi];selPi=null;persist();renderRefs()};
       tb.querySelector('[data-psz]').onclick=()=>editDims(eid);
     }
