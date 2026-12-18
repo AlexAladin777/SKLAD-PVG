@@ -199,6 +199,8 @@ tr.zonerow td{background:var(--card)}
 @media(min-width:721px){body.work .grid>.panel:not(.eq):not(.pres){position:sticky;top:10px;height:calc(100vh - 20px);max-height:none;overflow:hidden;display:flex;flex-direction:column}body.work .grid>.panel:not(.eq):not(.pres)>*{flex:none}body.work #tree{flex:1 1 auto;overflow:auto;min-height:0;padding-right:4px}}
 .eqg span{color:var(--mut);font-weight:400;margin-left:4px}.eqg{color:var(--ink);font-size:14px;font-weight:600}.src{color:var(--mut)}
 .card .ph{position:relative}.card .spec{position:absolute;top:6px;left:6px;z-index:1;background:#111;color:#fff;font:600 11px/1.5 inherit;padding:1px 7px;border-radius:4px;letter-spacing:.01em}
+.slots{display:flex;flex-wrap:wrap;gap:3px;margin:8px 0 4px;align-items:center}.us{display:inline-block;flex:0 0 auto;width:14px;height:7px;border-radius:2px;background:#fff;box-shadow:inset 0 0 0 1px #c9c9c9;cursor:pointer}.us.me{background:#111;box-shadow:none}.us.ot{background:#a3a3a3;box-shadow:none}.us.hl{box-shadow:none}.us.fr:hover{box-shadow:inset 0 0 0 1px #111}.slots em{font-style:normal;font-size:11px;color:var(--mut);margin-left:2px}.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:12px;color:var(--mut);margin:0 0 10px}.legend span{display:inline-flex;align-items:center;gap:6px}.legend .us{cursor:default}
+#refs.over{outline:2px dashed #111;outline-offset:4px;border-radius:8px}body.dragging #refs .viewer{opacity:.85}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -800,6 +802,21 @@ function specOf(e){
   if(d)return{l:(Math.round(d*10)/10+'').replace('.',',')+'"',s:d};
   return null;
 }
+const HALLC=['#7f93ab','#ab917b','#86a07d','#a088ab','#a8a07a'];
+function under(a,zid){let z=S.zones.find(x=>x.id===a);while(z){if(z.id===zid)return true;z=z.parent?S.zones.find(x=>x.id===z.parent):null}return false}
+function slotsHtml(e){
+  const cz=S.zones.find(z=>z.id===curZone),max=24,n=Math.min(e.qty,max);let o='';
+  for(let i=1;i<=n;i++){
+    const a=S.as[key(e.id,i)];let cls='fr',st='',tt='Свободна';
+    if(a){const z=S.zones.find(x=>x.id===a);tt=z?zoneName(a):'Занята';
+      if(cz&&under(a,cz.id))cls='me';
+      else if(z&&cz&&z.hallId===cz.hallId||!cz&&z&&S.halls.length<2)cls='ot';
+      else{cls='hl';const hi=z?S.halls.findIndex(x=>x.id===z.hallId):0;st=' style="background:'+HALLC[Math.max(0,hi)%HALLC.length]+'"'}}
+    o+='<i class="us '+cls+'"'+st+' data-su="'+e.id+'" data-sn="'+i+'" draggable="'+(a?'true':'false')+'" title="'+esc(tt)+'"></i>';
+  }
+  if(e.qty>max)o+='<em>+'+(e.qty-max)+'</em>';
+  return '<div class="slots">'+o+'</div>';
+}
 function renderEq(){
   const z=S.zones.find(z=>z.id===curZone);
   $('cur').textContent=z?zoneName(z.id)+' · нажмите карточку, чтобы добавить, или перетащите её на любую зону слева':'Выберите зону слева или перетащите карточку прямо на зону';
@@ -816,17 +833,19 @@ function renderEq(){
     html+='<div class="card'+(free?'':' out')+(mine?' has':'')+'" draggable="true" data-de="'+e.id+'" title="'+esc(e.name+(e.model?'\n'+e.model:''))+'">'+
       '<div class="ph'+(im?' im':'')+'">'+(sp?'<b class="spec">'+esc(sp.l)+'</b>':'')+(im?'<img alt="" loading="lazy" src="'+esc(im)+'">':'<span>'+esc((e.name.match(/[A-Za-zА-Яа-яЁё]+/)||[''])[0])+'</span>')+'</div>'+
       '<div class="cn">'+esc(e.name)+'</div>'+
-      '<div class="cf"><span>'+(free?'свободно '+free+' из '+e.qty:'все '+e.qty+' расставлены')+'</span><span class="src">'+esc(srcOf(e.group))+'</span>'+(e.pass?'<span class="pass">паспорт</span>':'')+'</div>'+
+      slotsHtml(e)+'<div class="cf"><span>'+(free?'свободно '+free+' из '+e.qty:'все '+e.qty+' расставлены')+'</span><span class="src">'+esc(srcOf(e.group))+'</span>'+(e.pass?'<span class="pass">паспорт</span>':'')+'</div>'+
       (mine?'<div class="cz"><button class="mini" data-minus="'+e.id+'" aria-label="Убрать одну из зоны">−</button><b>'+mine+' в зоне</b><button class="mini" data-plus="'+e.id+'" aria-label="Добавить ещё одну">+</button></div>':'')+
       '<button class="edit" data-ee="'+e.id+'" title="Изменить позицию и количество" aria-label="Изменить '+esc(e.name)+'">✎</button></div>';
   }
   if(open)html+='</div>';
-  $('eqList').innerHTML=html||'<p class="mut">Ничего не найдено</p>';
+  const hl=S.halls.length>1?S.halls.map((x,i)=>'<span><i class="sl hl" style="background:'+HALLC[i%HALLC.length]+'"></i>'+esc(x.name)+'</span>').join(''):'';
+  $('eqList').innerHTML=html?'<div class="legend"><span><i class="sl fr"></i>свободна</span><span><i class="sl me"></i>в выбранной зоне</span><span><i class="sl ot"></i>в другой зоне</span>'+hl+'</div>'+html:'<p class="mut">Ничего не найдено</p>';
   const L=$('eqList');
   L.querySelectorAll('.card').forEach(c=>{
     c.onclick=ev=>{if(ev.target.closest('button'))return;addOne(c.dataset.de)};
     c.ondragstart=()=>{drag={e:c.dataset.de,n:null};document.body.classList.add('dragging')};
   });
+  L.querySelectorAll('[data-su]').forEach(s=>{s.onclick=ev=>{ev.stopPropagation();clickUnit(s.dataset.su,+s.dataset.sn)};s.ondragstart=ev=>{ev.stopPropagation();drag={e:s.dataset.su,n:+s.dataset.sn};document.body.classList.add('dragging')}});
   L.querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>addOne(b.dataset.plus));
   L.querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>takeOut(b.dataset.minus,curZone));
   L.querySelectorAll('[data-ee]').forEach(b=>b.onclick=()=>editEq(b.dataset.ee));
@@ -835,8 +854,8 @@ function addOne(eid){if(!curZone){toast('Сначала выберите зон�
 function clickUnit(eid,n){
   const k=key(eid,n),a=S.as[k];
   if(!curZone){toast('Сначала выберите зал и зону');return}
-  if(a&&a!==curZone){toast('Занята: '+zoneName(a));return}
-  if(a===curZone)delete S.as[k];else S.as[k]=curZone;
+  if(a&&!under(a,curZone)){toast('Занята: '+zoneName(a));return}
+  if(a)delete S.as[k];else S.as[k]=curZone;
   renderEq();renderTree();persist();
 }
 function setQty(eid,v){
@@ -943,6 +962,10 @@ $('bEqFile').onclick=()=>$('fEq').click();
 $('fEq').onchange=e=>{importEq(e.target.files[0]);e.target.value=''};
 
 function renderAll(){renderPres();renderFound();renderTree();renderEq();if(!$('vRes').hidden)renderRes()}
+{const R=$('refs');
+R.addEventListener('dragover',ev=>{if(!drag||!curZone)return;ev.preventDefault();ev.dataTransfer.dropEffect='copy';R.classList.add('over')});
+R.addEventListener('dragleave',ev=>{if(!R.contains(ev.relatedTarget))R.classList.remove('over')});
+R.addEventListener('drop',ev=>{if(!drag||!curZone)return;ev.preventDefault();R.classList.remove('over');document.body.classList.remove('dragging');const d=drag;drag=null;placeUnit(d.e,d.n,curZone,d.from)});}
 addEventListener('dragend',()=>{document.body.classList.remove('dragging');setTimeout(()=>drag=null,0)});
 addEventListener('claude:export',e=>e.detail.setRows('#resTable',flat().slice(1).map(r=>({'Зал':r[0],'Схема зала (слайд)':String(r[1]),'Зона':r[2],'Подзона':r[3],'Слайд':String(r[4]),'Оборудование':r[5],'Модель':r[6],'Кол-во':String(r[7])}))));
 window.claude?.hot?.ready?window.claude.hot.ready(()=>boot()):boot();
