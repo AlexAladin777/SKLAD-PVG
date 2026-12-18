@@ -214,6 +214,7 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
 .pbar .mini.on{background:#111;color:#fff;border-color:#111}
 .pi.shp,.pi.shp:not(.me){background:none;border:none}.pi svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.pi svg *{fill:rgba(230,30,30,.8);stroke:#c00;stroke-width:1;vector-effect:non-scaling-stroke}.pi:not(.me) svg *{fill:rgba(230,30,30,.4);stroke:#e57373}.pi.shp.sel{outline:none;box-shadow:none;filter:drop-shadow(0 0 2px #c00)}.pi .env{position:absolute;left:50%;top:50%;aspect-ratio:1;transform:translate(-50%,-50%);border:1px dashed #c00;border-radius:50%;pointer-events:none}
 .res{grid-template-columns:minmax(0,1fr)!important}.xl{overflow:auto;max-height:calc(100vh - 230px);border:1px solid #d4d4d4;background:#fff}.xl table{border-collapse:collapse;table-layout:fixed;font:12px/1.35 Calibri,Arial,sans-serif;color:#111;width:max-content}.xl th,.xl td{border:1px solid #e1e1e1;padding:3px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;height:20px}.xl thead th{position:sticky;top:0;background:#f3f3f3;color:#666;font-weight:400;text-align:center;z-index:1}.xl .rn{width:38px;background:#f3f3f3;color:#888;text-align:center;font-weight:400;position:sticky;left:0}.xl thead .rn{z-index:2}.xl tr.hd td{font-weight:700;background:#fafafa}.xl td.n{text-align:right}.xtabs{display:flex;gap:2px;align-items:center;margin-top:6px}.xtabs button{border:1px solid #d4d4d4;border-top:none;border-radius:0 0 6px 6px;background:#f3f3f3;padding:4px 12px;font-size:12px}.xtabs button.on{background:#fff;font-weight:600;color:#1d6f42;border-bottom:2px solid #1d6f42}.xtabs .mut{margin-left:12px;font-size:12px}
+#vHome{width:100%}.home{width:100%}.hrow{display:flex;align-items:center;justify-content:space-between;margin:8px 0 16px}.hrow h2{font-size:20px}.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}.pcard{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card,#fff);cursor:pointer;transition:border-color .15s}.pcard:hover{border-color:#111}.pth{aspect-ratio:16/9;background:#f3f3f3;display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--line)}.pth img{width:100%;height:100%;object-fit:cover}.pth span{font-size:40px;color:#bbb}.pb{padding:12px 14px;display:grid;gap:6px}.pn{display:flex;justify-content:space-between;align-items:center}.pn b{font-size:16px}.pfiles{margin-top:6px;border-top:1px solid var(--line);padding-top:8px}.pf{display:flex;gap:8px;align-items:center;font-size:13px;padding:3px 0;min-width:0}.pf i{font-style:normal;font-size:10px;font-weight:700;border:1px solid #111;border-radius:3px;padding:0 4px;flex:none}.pf span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pf em{font-style:normal;color:var(--mut);margin-left:auto;white-space:nowrap}.whbox{margin-top:24px;border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:8px;max-width:640px}.whbox button{justify-self:start}.crumb{font-weight:600;padding:0 6px 0 14px;border-left:1px solid var(--line);margin-left:4px;align-self:center}.crumb:empty{display:none}body.home .crumb{display:none}body.home #bXlsx,body.home #bCopy{display:none}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -227,12 +228,14 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
     <div class="acts">
       <button id="bXlsx" class="pri">Скачать Excel</button>
       <button id="bCopy">Копировать таблицу</button>
-      <button id="bPresTop" class="ghost" title="Загрузить другую презентацию (PDF или PPTX)">Заменить презентацию</button>
+      <input type="file" id="fNewProj" accept=".pdf,.pptx,application/pdf" hidden>
       <button id="bSaveJ" class="webonly">Сохранить расстановку</button>
       <button id="bOpenJ" class="webonly">Открыть расстановку</button><input type="file" id="fJ" accept=".json" hidden>
     </div>
   </div>
   <nav role="tablist">
+    <button role="tab" id="tHome" aria-selected="false">Проекты</button>
+    <span class="crumb" id="projName"></span>
     <button role="tab" id="tPlan" aria-selected="true">Расстановка</button>
     <button role="tab" id="tSet" aria-selected="false" hidden>Презентация и зоны</button>
     <button role="tab" id="tRes" aria-selected="false">Итоговая таблица</button>
@@ -240,6 +243,7 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
 </header>
 
 <main>
+<section id="vHome" hidden></section>
 <section id="vPlan">
  <div class="grid">
   <div class="panel pres">
@@ -352,7 +356,9 @@ function boot(){
   S=ls?norm(ls):(P?norm(JSON.parse(JSON.stringify(P.state))):fresh());migrateEq();mergeDups();
   if(P&&P.slides){slides=P.slides.map(x=>({img:x.img,lines:[...(x.lines||[])],text:x.text||'',head:x.head||''}));lastDet=P.det||null;if(!S.pres)S.pres={name:P.name||'Презентация',kind:'pdf',n:slides.length,stored:true}}
   const hd=window.claude?.hot?.data; if(hd){curZone=hd.cz||null;curSlide=hd.cs|0}
-  tab(S.zones.length?'work':'setup');
+  migrateProjects();
+  if(window.PRESET&&slides.length){const ph=S.halls.find(h=>h.pres&&h.pres.key==='plan/pres');if(ph)slideCache[ph.id]={slides:slides.slice(),det:lastDet}}
+  if(S.zones.length)renderHome();else tab('setup');
   renderAll();
   initCaps();
 }
@@ -360,7 +366,7 @@ async function initCaps(){
   if(window.WEB){$('saveSt').textContent='· сохранено в этом браузере';if(window.SYNC)window.SYNC.start(()=>S,d=>{S=norm(d);migrateEq();mergeDups();if(curZone&&!S.zones.find(z=>z.id===curZone))curZone=null;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}renderAll()},t=>$('saveSt').textContent=t);if(!slides.length&&S.pres)loadPresFromAsset();return}
   try{assets=await window.claude?.use?.('assets')}catch(e){assets=null}
   try{db=await window.claude?.use?.('db')}catch(e){db=null}
-  if(!db){$('saveSt').textContent='· сохранено в этом браузере';if(S.pres)loadPresFromAsset();return}
+  if(!db){$('saveSt').textContent='· сохранено в этом браузере';migrateProjects();if(curHall)openProject(curHall);else if(S.zones.length)renderHome();else if(S.pres)loadPresFromAsset();return}
   const hadZones=S.zones.length>0;
   $('saveSt').textContent='· загрузка…';
   const to=setTimeout(()=>{if(!dbReady)$('saveSt').textContent='· облако не отвечает, работа в браузере'},10000);
@@ -375,7 +381,8 @@ async function initCaps(){
   if(curZone&&!S.zones.find(z=>z.id===curZone))curZone=null;
   if(document.body.classList.contains('setup')&&!hadZones&&S.zones.length)tab('work');
   renderAll();
-  if(S.pres)loadPresFromAsset();
+  if(migrateProjects())persist();
+  if(curHall&&S.halls.find(h=>h.id===curHall)){delete slideCache[curHall];openProject(curHall)}else if(S.zones.length)renderHome();else if(S.pres)loadPresFromAsset();
 }
 function ls_has(){return S.zones.length||Object.keys(S.as).length||S.pres}
 
@@ -740,7 +747,7 @@ function dropOnPlan(d,ev,idx){
 function renderRefs(){
   const r=$('refs');const z=S.zones.find(z=>z.id===curZone);const t=z?topOf(z.id):null;
   if(!slides.length){r.hidden=true;return}
-  const h=S.halls.find(h=>h.id===(z?z.hallId:S.halls[0]?.id));
+  const h=S.halls.find(h=>h.id===(z?z.hallId:(curHall||S.halls[0]?.id)));
   let hp=h?.plan?h.plan-1:autoPlan(h||{});
   // a zone's own floor plan ("Планировочные решения") wins over the whole-hall plan
   const zplan=t?(t.planSlide||(t.pages||[]).find(p=>p<=slides.length&&/планиров/i.test(slides[p-1].head||''))):null;
@@ -822,7 +829,7 @@ function renderTree(){
   sel.value=S.halls.some(h=>h.id===keep)?keep:(cz?.hallId||S.halls[S.halls.length-1]?.id||'');
   if(work&&!S.zones.length){$('tree').innerHTML='<p class="mut">Залов и зон пока нет. <button class="icon" id="goSet" style="display:inline;padding:0"><u>Прикрепите презентацию</u></button> (PDF или PPTX), и зоны появятся сами.</p>';$('goSet').onclick=()=>$('fPres').click();return}
   const open=topOf(curZone)?.id;
-  $('tree').innerHTML=S.halls.map(h=>{
+  $('tree').innerHTML=S.halls.filter(h=>!curHall||h.id===curHall).map(h=>{
     const zs=tops(h.id);
     return '<div class="hall"><div class="hh"><span>'+esc(h.name)+(h.plan?' <span class="mut" style="font-weight:400">· схема: слайд '+h.plan+'</span>':'')+'</span><button class="icon" data-rh="'+h.id+'" title="Переименовать зал">✎</button><button class="icon" data-dh="'+h.id+'" title="Удалить зал">✕</button></div>'+
      (zs.length?zs.map(z=>{
@@ -1021,6 +1028,7 @@ $('bAddEq').onclick=()=>ask('Новая позиция',[['Наименован�
 $('eqSearch').oninput=renderEq;$('eqGroup').onchange=renderEq;
 
 async function importEq(f){
+  if(f)S.whFile={name:f.name,at:Date.now()};
   if(!f)return;
   try{
     await loadScript(XL);
@@ -1042,7 +1050,7 @@ async function importEq(f){
 /* ---------- results ---------- */
 function rows(){
   const out=[];
-  for(const h of S.halls)for(const z of tops(h.id)){
+  for(const h of S.halls.filter(h=>!curHall||h.id===curHall))for(const z of tops(h.id)){
     out.push({h,z,sz:null,items:itemsOf(z.id)});
     for(const k of kids(z.id))out.push({h,z,sz:k,items:itemsOf(k.id)});
   }
@@ -1100,9 +1108,95 @@ function ask(title,fields,ok,cancel,del){
 }
 
 /* ---------- tabs ---------- */
-function tab(m){$('tPlan').setAttribute('aria-selected',m==='work');$('tSet').setAttribute('aria-selected',m==='setup');$('tRes').setAttribute('aria-selected',m==='res');$('vPlan').hidden=m==='res';$('vRes').hidden=m!=='res';document.body.classList.toggle('work',m==='work');document.body.classList.toggle('setup',m==='setup');if(m==='res')renderRes();else renderTree()}
-$('tPlan').onclick=()=>tab('work');$('tSet').onclick=()=>tab('setup');$('tRes').onclick=()=>tab('res');
-$('bPresTop').onclick=()=>$('fPres').click();
+/* ---------- projects (each hall = a project with its own presentation) ---------- */
+let curHall=null;const slideCache={};
+function migrateProjects(){
+  let ch=false;
+  if(S.pres&&S.halls.length&&!S.halls.some(h=>h.pres)){const h=S.halls.find(h=>S.zones.some(z=>z.hallId===h.id))||S.halls[0];h.pres={name:S.pres.name,n:S.pres.n||slides.length,kind:S.pres.kind||'pdf',key:'plan/pres',stored:!!S.pres.stored};ch=true}
+  if(!S.whFile&&(S.eqVer||0)>=2){S.whFile={name:'Склад_Тарный_Хор_ДДВ_ВДК.xlsx'};ch=true}
+  return ch;
+}
+/* slides of uploaded projects in the web version live in IndexedDB (they are too big for localStorage) */
+const IDB={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{const r=indexedDB.open('rasstanovka',1);r.onupgradeneeded=()=>r.result.createObjectStore('pres');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))},
+  async put(k,v){const d=await this.open();return new Promise((ok,no)=>{const t=d.transaction('pres','readwrite');t.objectStore('pres').put(v,k);t.oncomplete=ok;t.onerror=()=>no(t.error)})},
+  async get(k){const d=await this.open();return new Promise((ok,no)=>{const r=d.transaction('pres').objectStore('pres').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
+  async del(k){const d=await this.open();return new Promise(ok=>{const t=d.transaction('pres','readwrite');t.objectStore('pres').delete(k);t.oncomplete=ok;t.onerror=ok})}};
+async function loadHallSlides(h){
+  if(slideCache[h.id])return slideCache[h.id];
+  const P=window.PRESET,key=h.pres&&h.pres.key;
+  let out=null,det=null;
+  if(key==='plan/pres'&&P&&P.slides){out=P.slides.map(x=>({img:x.img,lines:[...(x.lines||[])],text:x.text||'',head:x.head||''}));det=P.det||null}
+  else if(key&&db){try{const sn=await db.doc(key).get();if(sn.exists){const d=sn.data();det=d.det?JSON.parse(JSON.stringify(d.det)):null;out=d.slides.map(s=>({img:s.a?'/_blob/'+encodeURIComponent(s.a):null,lines:[...(s.l||[])],text:s.t||'',head:s.h||''}))}}catch(e){console.log(e)}}
+  else if(key){try{const d=await IDB.get(key);if(d){det=d.det||null;out=d.slides.map(s=>({img:s.b?URL.createObjectURL(s.b):null,blob:s.b,lines:s.l||[],text:s.t||'',head:s.h||''}))}}catch(e){console.log(e)}}
+  if(out)slideCache[h.id]={slides:out,det};
+  return slideCache[h.id]||null;
+}
+async function openProject(hid){
+  const h=S.halls.find(x=>x.id===hid);if(!h)return renderHome();
+  curHall=hid;if(curZone&&S.zones.find(z=>z.id===curZone)?.hallId!==hid)curZone=null;selPi=null;planBig=false;
+  $('projName').textContent=h.name;
+  tab('work');
+  const c=await loadHallSlides(h);
+  if(curHall!==hid)return;
+  slides=c?c.slides:[];lastDet=c?c.det:null;curSlide=0;
+  if(ensureSubs())persist();
+  renderAll();
+  if(!c&&h.pres)toast('Слайды «'+h.pres.name+'» не сохранены на этом устройстве. Загрузите презентацию проекта заново на главной.');
+}
+function hallStats(h){const zs=S.zones.filter(z=>z.hallId===h.id),ids=new Set(zs.map(z=>z.id));let u=0;for(const k in S.as)if(ids.has(S.as[k]))u++;return{z:zs.filter(z=>!z.parent).length,s:zs.filter(z=>z.parent).length,u}}
+function renderHome(){
+  curHall=null;
+  const wh=S.whFile,nEq=S.eq.length,tot=S.eq.reduce((a,e)=>a+(+e.qty||0),0);
+  let t='<div class="home"><div class="hrow"><h2>Проекты</h2><button class="pri" id="bNewProj">+ Новый проект из презентации</button></div><div class="pgrid">';
+  for(const h of S.halls){const st=hallStats(h),c=slideCache[h.id];
+    const thumb=c&&c.slides[(h.plan||1)-1]?.img||'';
+    t+='<div class="pcard" data-op="'+h.id+'" tabindex="0" role="button" aria-label="Открыть проект '+esc(h.name)+'">'+
+      '<div class="pth">'+(thumb?'<img alt="" src="'+esc(thumb)+'">':'<span>'+esc(h.name.slice(0,1))+'</span>')+'</div>'+
+      '<div class="pb"><div class="pn"><b>'+esc(h.name)+'</b><span><button class="icon" data-prn="'+h.id+'" title="Переименовать">✎</button><button class="icon" data-pdl="'+h.id+'" title="Удалить проект">✕</button></span></div>'+
+      '<div class="mut">'+st.z+' зон · '+st.s+' подзон · расставлено '+st.u+' ед.</div>'+
+      '<div class="pfiles"><div class="mut" style="margin-bottom:4px">Файлы проекта</div>'+
+      (h.pres?'<div class="pf"><i>PDF</i><span>'+esc(h.pres.name)+'</span><em>'+(h.pres.n||'')+' слайдов</em></div>':'<div class="pf mut">Презентация не загружена</div>')+
+      (h.files||[]).map(f=>'<div class="pf"><i>'+esc((f.name.split('.').pop()||'').toUpperCase().slice(0,4))+'</i><span>'+esc(f.name)+'</span></div>').join('')+
+      '</div></div></div>';
+  }
+  t+='</div><div class="whbox"><div><b>Склад</b> <span class="mut">· общий для всех проектов</span></div><div class="pf"><i>XLSX</i><span>'+esc(wh?wh.name:'Таблица склада не загружена')+'</span><em>'+nEq+' позиций · '+tot+' ед.</em></div><button id="bWhLoad">Загрузить новую таблицу склада</button></div></div>';
+  $('vHome').innerHTML=t;
+  tab('home');
+  const H=$('vHome');
+  H.querySelectorAll('[data-op]').forEach(c=>{c.onclick=ev=>{if(ev.target.closest('button'))return;openProject(c.dataset.op)};c.onkeydown=ev=>{if(ev.key==='Enter')openProject(c.dataset.op)}});
+  H.querySelectorAll('[data-prn]').forEach(b=>b.onclick=()=>{const h=S.halls.find(x=>x.id===b.dataset.prn);ask('Название проекта',[['Название',h.name,'n']],v=>{if(v.n.trim()){h.name=v.n.trim();persist();renderHome()}})});
+  H.querySelectorAll('[data-pdl]').forEach(b=>b.onclick=()=>{const h=S.halls.find(x=>x.id===b.dataset.pdl),st=hallStats(h);ask('Удалить проект «'+h.name+'»'+(st.u?' и освободить '+st.u+' ед. оборудования':'')+'?',[],()=>{const zs=S.zones.filter(z=>z.hallId===h.id).map(z=>z.id);zs.forEach(id=>{if(S.zones.find(z=>z.id===id))dropZone(id)});S.halls=S.halls.filter(x=>x!==h);if(h.pres&&h.pres.key&&h.pres.key!=='plan/pres')IDB.del(h.pres.key).catch(()=>{});persist();renderHome()})});
+  $('bNewProj').onclick=()=>$('fNewProj').click();
+  $('bWhLoad').onclick=()=>$('fEq').click();
+  // warm thumbnails
+  for(const h of S.halls)if(!slideCache[h.id]&&h.pres)loadHallSlides(h).then(c=>{if(c&&!curHall&&!$('vHome').hidden)renderHome()});
+}
+async function newProjectFile(f){
+  if(!f)return;
+  const isPdf=/\.pdf$/i.test(f.name)||f.type==='application/pdf',isPptx=/\.pptx$/i.test(f.name);
+  if(!isPdf&&!isPptx){toast('Нужен файл PDF или PPTX');return}
+  toast('Открываю «'+f.name+'»…');
+  let det;presName=f.name;
+  try{det=await parsePres(await f.arrayBuffer(),isPdf?'pdf':'pptx')}catch(e){console.log(e);toast('Не удалось открыть файл. Сохраните презентацию в PDF и попробуйте снова.');return}
+  const before=new Set(S.halls.map(h=>h.id));
+  found=det;lastDet=det;
+  const zs=(det&&det.zones||[]).map(z=>({...z}));
+  addFound('new',det&&det.hall||hallName(),zs);
+  const h=S.halls.find(x=>!before.has(x.id));if(!h){toast('Проект не создан');return}
+  const key='plan/pres_'+h.id;
+  h.pres={name:f.name,n:slides.length,kind:isPdf?'pdf':'pptx',key,stored:false};
+  slideCache[h.id]={slides:slides.slice(),det};
+  persist();openProject(h.id);
+  // keep slides
+  try{
+    if(db&&assets){const out=[];for(let i=0;i<slides.length;i++){$('saveSt').textContent='· сохраняю слайды '+(i+1)+' / '+slides.length;let id=null;if(slides[i].blob){const r=await assets.upload(slides[i].blob);id=r.id}out.push({a:id,l:slides[i].lines,t:(slides[i].text||'').slice(0,1500),h:slides[i].head||''})}await db.doc(key).set({name:f.name,slides:out,det:det?JSON.parse(JSON.stringify(det)):null})}
+    else await IDB.put(key,{name:f.name,det:det?JSON.parse(JSON.stringify(det)):null,slides:slides.map(s=>({b:s.blob||null,l:s.lines||[],t:(s.text||'').slice(0,1500),h:s.head||''}))});
+    h.pres.stored=true;persist();toast('Проект «'+h.name+'» создан: '+slides.length+' слайдов, зон '+S.zones.filter(z=>z.hallId===h.id&&!z.parent).length);
+  }catch(e){console.log(e);toast('Слайды не сохранились: при следующем открытии загрузите презентацию снова')}
+}
+function tab(m){$('tHome').setAttribute('aria-selected',m==='home');$('vHome').hidden=m!=='home';document.body.classList.toggle('home',m==='home');if(m==='home'){$('vPlan').hidden=true;$('vRes').hidden=true;$('tPlan').setAttribute('aria-selected',false);$('tRes').setAttribute('aria-selected',false);document.body.classList.remove('work','setup');return}$('tPlan').setAttribute('aria-selected',m==='work');$('tSet').setAttribute('aria-selected',m==='setup');$('tRes').setAttribute('aria-selected',m==='res');$('vPlan').hidden=m==='res';$('vRes').hidden=m!=='res';document.body.classList.toggle('work',m==='work');document.body.classList.toggle('setup',m==='setup');if(m==='res')renderRes();else renderTree()}
+$('tPlan').onclick=()=>{if(!curHall&&S.halls[0])openProject(S.halls[0].id);else tab('work')};$('tSet').onclick=()=>tab('setup');$('tRes').onclick=()=>tab('res');
+$('fNewProj').onchange=e=>{newProjectFile(e.target.files[0]);e.target.value=''};$('tHome').onclick=()=>renderHome();
 $('fPres').onchange=e=>{handlePresFile(e.target.files[0]);e.target.value=''};
 $('bEqFile').onclick=()=>$('fEq').click();
 $('fEq').onchange=e=>{importEq(e.target.files[0]);e.target.value=''};
