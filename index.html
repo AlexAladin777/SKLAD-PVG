@@ -216,6 +216,9 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
 .res{grid-template-columns:minmax(0,1fr)!important}.xl{overflow:auto;max-height:calc(100vh - 230px);border:1px solid #d4d4d4;background:#fff}.xl table{border-collapse:collapse;table-layout:fixed;font:12px/1.35 Calibri,Arial,sans-serif;color:#111;width:max-content}.xl th,.xl td{border:1px solid #e1e1e1;padding:3px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;height:20px}.xl thead th{position:sticky;top:0;background:#f3f3f3;color:#666;font-weight:400;text-align:center;z-index:1}.xl .rn{width:38px;background:#f3f3f3;color:#888;text-align:center;font-weight:400;position:sticky;left:0}.xl thead .rn{z-index:2}.xl tr.hd td{font-weight:700;background:#fafafa}.xl td.n{text-align:right}.xtabs{display:flex;gap:2px;align-items:center;margin-top:6px}.xtabs button{border:1px solid #d4d4d4;border-top:none;border-radius:0 0 6px 6px;background:#f3f3f3;padding:4px 12px;font-size:12px}.xtabs button.on{background:#fff;font-weight:600;color:#1d6f42;border-bottom:2px solid #1d6f42}.xtabs .mut{margin-left:12px;font-size:12px}
 #vHome{width:100%}.home{width:100%}.hrow{display:flex;align-items:center;justify-content:space-between;margin:8px 0 16px}.hrow h2{font-size:20px}.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}.pcard{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card,#fff);cursor:pointer;transition:border-color .15s}.pcard:hover{border-color:#111}.pth{aspect-ratio:16/9;background:#f3f3f3;display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--line)}.pth img{width:100%;height:100%;object-fit:cover}.pth span{font-size:40px;color:#bbb}.pb{padding:12px 14px;display:grid;gap:6px}.pn{display:flex;justify-content:space-between;align-items:center}.pn b{font-size:16px}.pfiles{margin-top:6px;border-top:1px solid var(--line);padding-top:8px}.pf{display:flex;gap:8px;align-items:center;font-size:13px;padding:3px 0;min-width:0}.pf i{font-style:normal;font-size:10px;font-weight:700;border:1px solid #111;border-radius:3px;padding:0 4px;flex:none}.pf span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pf em{font-style:normal;color:var(--mut);margin-left:auto;white-space:nowrap}.whbox{margin-top:24px;border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:8px;max-width:640px}.whbox button{justify-self:start}.crumb{font-weight:600;padding:0 6px 0 14px;border-left:1px solid var(--line);margin-left:4px;align-self:center}.crumb:empty{display:none}body.home .crumb{display:none}body.home #bXlsx,body.home #bCopy,body.home #bPdf{display:none}
 .plab{position:absolute;transform:translate(-50%,-50%);background:rgba(255,255,255,.92);border:1px solid #111;border-radius:3px;padding:0 5px;font-size:10px;line-height:15px;white-space:nowrap;pointer-events:auto;cursor:grab;touch-action:none;color:#111;font-weight:600}#refs.big .plab{font-size:13px;line-height:19px}.plab.sel{box-shadow:0 0 0 2px #c00}.pv.adding img{cursor:crosshair}.ptools .mini.on{background:#111;color:#fff;border-color:#111}
+#refs.big .vhead.drag{cursor:move;padding-right:40px;user-select:none}.bigx{position:absolute;top:10px;right:10px;width:30px;height:30px;padding:0;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:15px;line-height:1;z-index:3}.bigx:hover{background:#111;color:#fff}#refs.big button.viewer{cursor:default;opacity:1}#refs.big .ptools{right:6px}
+.bigbar{display:flex;align-items:center;gap:8px;margin:-12px -12px 8px;padding:8px 10px 8px 14px;border-bottom:1px solid var(--line);cursor:move;user-select:none;touch-action:none}.bigbar span{color:#aaa}.bigbar b{font-weight:600;font-size:14px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bigbar .bigx{position:static;cursor:pointer}
+.bigwrap{position:relative}.bigarr{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.9);font-size:30px;line-height:1;padding:0}.bigarr.l{left:10px}.bigarr.r{right:10px}.bigarr:hover{background:#111;color:#fff}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -671,7 +674,7 @@ const SHP={d:'<path d="M30.9 0H324.1A177.5 177.5 0 1 1 30.9 0Z"/>',hex:'<polygon
 const piT=p=>'translate(-50%,-50%) rotate('+(p.r||0)+'deg)';
 const DEF_M=50;
 function planScale(idx){S.scale=S.scale||{};return S.scale[idx]||DEF_M}
-let planCal=null,planBig=false,planText=false,selLab=null;
+let bigPos=null,planCal=null,planBig=false,planText=false,selLab=null;
 function planHtml(idx,sl){
   S.pos=S.pos||{};
   const M=planScale(idx),set=!!(S.scale&&S.scale[idx]);
@@ -778,10 +781,21 @@ function renderRefs(){
   r.hidden=false;
   r.querySelectorAll('[data-rm2]').forEach(b=>b.onclick=()=>{refMode=b.dataset.rm2;renderRefs()});
   r.querySelectorAll('[data-zv]').forEach(b=>b.onclick=()=>{const c=pos<0?0:pos;zView[t.id]=(c+(+b.dataset.zv)+pg.length)%pg.length;renderRefs()});
-  r.classList.toggle('big',!!(isPlan&&planBig));
-  document.body.classList.toggle('planbig',!!(isPlan&&planBig));
+  const big=!!(planBig&&sl&&(isPlan||document.body.classList.contains('work')));
+  r.classList.toggle('big',big);document.body.classList.toggle('planbig',big);
+  if(big){
+    if(bigPos){r.style.left=bigPos.x+'px';r.style.top=bigPos.y+'px'}else{r.style.left='';r.style.top=''}
+    const hd=document.createElement('div');hd.className='bigbar';hd.title='Перетащите, чтобы подвинуть окно';hd.innerHTML='<span>⠿</span><b>'+esc((z?zoneName(z.id):(h?.name||''))+' · '+(isPlan?'планировка':'слайд '+(idx+1)))+'</b>';r.prepend(hd);
+    const x=document.createElement('button');x.className='bigx';x.setAttribute('aria-label','Закрыть');x.title='Закрыть (Esc)';x.textContent='✕';x.onclick=()=>{planBig=false;renderRefs()};hd.appendChild(x);
+    hd.onpointerdown=ev=>{if(ev.target.closest('button')||ev.button!==0)return;ev.preventDefault();const b=r.getBoundingClientRect(),sx=ev.clientX-b.left,sy=ev.clientY-b.top;hd.setPointerCapture(ev.pointerId);
+      hd.onpointermove=m=>{const nx=Math.max(-b.width+120,Math.min(innerWidth-120,m.clientX-sx)),ny=Math.max(0,Math.min(innerHeight-60,m.clientY-sy));r.style.left=nx+'px';r.style.top=ny+'px';bigPos={x:nx,y:ny}};
+      hd.onpointerup=()=>{hd.onpointermove=null;hd.onpointerup=null}};
+    const vw=r.querySelector('button.viewer');if(vw)vw.ondblclick=()=>{planBig=false;renderRefs()};
+    if(!isPlan&&pg.length>1&&vw){const wrap=document.createElement('div');wrap.className='bigwrap';vw.replaceWith(wrap);wrap.appendChild(vw);
+      for(const d of [-1,1]){const a=document.createElement('button');a.className='bigarr '+(d<0?'l':'r');a.setAttribute('aria-label',d<0?'Предыдущий слайд зоны':'Следующий слайд зоны');a.textContent=d<0?'‹':'›';a.onclick=ev=>{ev.stopPropagation();const c=pos<0?0:pos;zView[t.id]=(c+d+pg.length)%pg.length;renderRefs()};wrap.appendChild(a)}}
+  }else{r.style.left='';r.style.top=''}
   if(isPlan)bindPlan(r,idx);
-  r.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const i=+b.dataset.go,x=slides[i];if(document.body.classList.contains('work')){$('lbB').innerHTML=x.img?'<img alt="Слайд '+(i+1)+'" src="'+esc(x.img)+'">':'<div class="txt">'+esc(x.text||'')+'</div>';$('lb').showModal()}else goSlide(i)});
+  r.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const i=+b.dataset.go;if(document.body.classList.contains('work')){if(!planBig){planBig=true;renderRefs()}}else goSlide(i)});
 }
 function renderPres(){
   const box=$('presBox');
@@ -1317,6 +1331,7 @@ R.addEventListener('dragleave',ev=>{if(!R.contains(ev.relatedTarget))R.classList
 R.addEventListener('drop',ev=>{if(!drag||!curZone)return;ev.preventDefault();R.classList.remove('over');document.body.classList.remove('dragging');const d=drag;drag=null;const pv=R.querySelector('.pv');if(pv&&dropOnPlan(d,ev,+pv.dataset.pv))return;placeUnit(d.e,d.n,curZone,d.from)});}
 addEventListener('keydown',ev=>{if((ev.key==='Delete'||ev.key==='Backspace')&&selLab&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')&&!document.querySelector('dialog[open]')){ev.preventDefault();S.labels=(S.labels||[]).filter(q=>q.id!==selLab);selLab=null;persist();renderRefs()}});
 addEventListener('keydown',ev=>{if((ev.key==='Delete'||ev.key==='Backspace')&&selPi&&S.pos&&S.pos[selPi]&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')&&!document.querySelector('dialog[open]')){ev.preventDefault();delete S.pos[selPi];selPi=null;persist();renderRefs()}});
+addEventListener('keydown',ev=>{if((ev.key==='ArrowLeft'||ev.key==='ArrowRight')&&planBig&&!document.querySelector('dialog[open]')&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){const b=document.querySelector('#refs [data-zv="'+(ev.key==='ArrowLeft'?-1:1)+'"]');if(b){ev.preventDefault();b.click()}}});
 addEventListener('keydown',ev=>{if(ev.key==='Escape'&&planBig&&!document.querySelector('dialog[open]')){planBig=false;renderRefs()}});
 addEventListener('dragend',()=>{document.body.classList.remove('dragging');setTimeout(()=>drag=null,0)});
 addEventListener('claude:export',e=>e.detail.setRows('#resTable',flat().slice(1).map(r=>({'Зал':r[0],'Схема зала (слайд)':String(r[1]),'Зона':r[2],'Подзона':r[3],'Слайд':String(r[4]),'Оборудование':r[5],'Модель':r[6],'Кол-во':String(r[7])}))));
