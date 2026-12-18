@@ -674,6 +674,7 @@ function bindPlan(r,idx){
   if(!(S.scale&&S.scale[idx])&&!S.gridTried[idx]){const run=()=>{S.gridTried[idx]=1;const f=detectGrid(img);if(f){S.scale=S.scale||{};S.scaleSrc=S.scaleSrc||{};S.scale[idx]=1/f;S.scaleSrc[idx]='grid';persist();renderRefs();toast('Масштаб взят по метровой сетке: клетка = 1 м')}};if(img.complete&&img.naturalWidth)setTimeout(run,0);else img.addEventListener('load',run,{once:true})}
   const frac=ev=>{const b=img.getBoundingClientRect();return{x:(ev.clientX-b.left)/b.width,y:(ev.clientY-b.top)/b.height,b}};
   pv.querySelector('[data-big]').onclick=()=>{planBig=!planBig;renderRefs()};
+  img.ondblclick=ev=>{if(planCal)return;ev.preventDefault();planBig=!planBig;renderRefs()};
   pv.querySelector('[data-cal]').onclick=()=>{planCal={idx};renderRefs()};
   const cx=pv.querySelector('[data-calx]');if(cx)cx.onclick=()=>{planCal=null;renderRefs()};
   img.onclick=ev=>{
@@ -1096,6 +1097,7 @@ function renderAll(){renderPres();renderFound();renderTree();renderEq();if(!$('v
 R.addEventListener('dragover',ev=>{if(!drag||!curZone)return;ev.preventDefault();ev.dataTransfer.dropEffect='copy';R.classList.add('over')});
 R.addEventListener('dragleave',ev=>{if(!R.contains(ev.relatedTarget))R.classList.remove('over')});
 R.addEventListener('drop',ev=>{if(!drag||!curZone)return;ev.preventDefault();R.classList.remove('over');document.body.classList.remove('dragging');const d=drag;drag=null;const pv=R.querySelector('.pv');if(pv&&dropOnPlan(d,ev,+pv.dataset.pv))return;placeUnit(d.e,d.n,curZone,d.from)});}
+addEventListener('keydown',ev=>{if(ev.key==='Escape'&&planBig&&!document.querySelector('dialog[open]')){planBig=false;renderRefs()}});
 addEventListener('dragend',()=>{document.body.classList.remove('dragging');setTimeout(()=>drag=null,0)});
 addEventListener('claude:export',e=>e.detail.setRows('#resTable',flat().slice(1).map(r=>({'Зал':r[0],'Схема зала (слайд)':String(r[1]),'Зона':r[2],'Подзона':r[3],'Слайд':String(r[4]),'Оборудование':r[5],'Модель':r[6],'Кол-во':String(r[7])}))));
 window.claude?.hot?.ready?window.claude.hot.ready(()=>boot()):boot();
