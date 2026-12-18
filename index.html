@@ -674,7 +674,7 @@ const SHP={d:'<path d="M30.9 0H324.1A177.5 177.5 0 1 1 30.9 0Z"/>',hex:'<polygon
 const piT=p=>'translate(-50%,-50%) rotate('+(p.r||0)+'deg)';
 const DEF_M=50;
 function planScale(idx){S.scale=S.scale||{};return S.scale[idx]||DEF_M}
-let bigPos=null,planCal=null,planBig=false,planText=false,selLab=null;
+let planFallback=false,bigPos=null,planCal=null,planBig=false,planText=false,selLab=null;
 function planHtml(idx,sl){
   S.pos=S.pos||{};
   const M=planScale(idx),set=!!(S.scale&&S.scale[idx]);
@@ -687,8 +687,8 @@ function planHtml(idx,sl){
   }
   for(const L of (S.labels||[]))if(L.s===idx&&L.h===curHall)o+='<div class="plab'+(selLab===L.id?' sel':'')+'" data-lb="'+L.id+'" style="left:'+(L.x*100)+'%;top:'+(L.y*100)+'%" title="Двойной клик — изменить, Delete — удалить">'+esc(L.t)+'</div>';
   return '<div class="viewer pv'+(planText?' adding':'')+'" data-pv="'+idx+'"><img alt="" src="'+esc(sl.img)+'" draggable="false"><div class="pov">'+o+'</div>'+
-    '<div class="ptools"><button class="mini'+(planText?' on':'')+'" data-ptx title="Добавить текстовую подпись">+ Текст</button><button class="mini" data-cal title="Задать масштаб по отрезку известной длины">'+(set?(S.scaleSrc&&S.scaleSrc[idx]==='grid'?'Сетка 1 м · ':'Масштаб: ')+String(Math.round(M*10)/10).replace('.',',')+' м по ширине':'Задать масштаб')+'</button><button class="mini" data-big title="Развернуть план">'+(planBig?'Свернуть':'⤢ Крупнее')+'</button></div>'+
-    (planText?'<div class="pcal">Кликните на плане, где поставить подпись <button class="mini" data-ptxx>Отмена</button></div>':planCal?'<div class="pcal">'+(planCal.a?'Отметьте вторую точку':'Отметьте начало отрезка известной длины, например угол клетки сетки')+' <button class="mini" data-calx>Отмена</button></div>':(!set?'<div class="pcal soft">Сетку на плане найти не удалось, масштаб примерный. Нажмите «Задать масштаб» и отметьте одну клетку.</div>':''))+'</div>';
+    '<div class="ptools"><button class="mini'+(planText?' on':'')+'" data-ptx title="Добавить текстовую подпись">+ Текст</button><button class="mini" data-cal title="Задать масштаб по отрезку известной длины">'+(set?(S.scaleSrc&&S.scaleSrc[idx]==='grid'?'Сетка 1 м · ':'Масштаб: ')+String(Math.round(M*10)/10).replace('.',',')+' м по ширине':'Задать масштаб')+'</button><button class="mini" data-pick title="Выбрать другой слайд как планировку этой зоны">Другой слайд</button><button class="mini" data-big title="Развернуть план">'+(planBig?'Свернуть':'⤢ Крупнее')+'</button></div>'+
+    (planText?'<div class="pcal">Кликните на плане, где поставить подпись <button class="mini" data-ptxx>Отмена</button></div>':planCal?'<div class="pcal">'+(planCal.a?'Отметьте вторую точку':'Отметьте начало отрезка известной длины, например угол клетки сетки')+' <button class="mini" data-calx>Отмена</button></div>':(planFallback?'<div class="pcal soft">Своей планировки у этой зоны в презентации нет, показан общий план. Нажмите «Другой слайд», чтобы выбрать вручную.</div>':!set?'<div class="pcal soft">Сетку на плане найти не удалось, масштаб примерный. Нажмите «Задать масштаб» и отметьте одну клетку.</div>':''))+'</div>';
 }
 function bindPlan(r,idx){
   const pv=r.querySelector('.pv');if(!pv)return;
@@ -698,6 +698,7 @@ function bindPlan(r,idx){
   const frac=ev=>{const b=img.getBoundingClientRect();return{x:(ev.clientX-b.left)/b.width,y:(ev.clientY-b.top)/b.height,b}};
   pv.querySelector('[data-big]').onclick=()=>{planBig=!planBig;renderRefs()};
   img.ondblclick=ev=>{if(planCal)return;ev.preventDefault();planBig=!planBig;renderRefs()};
+  pv.querySelector('[data-pick]').onclick=()=>{const z=S.zones.find(q=>q.id===curZone),t=z?topOf(z.id):null;if(!t)return;ask('Слайд планировки для «'+t.name+'»',[['Номер слайда (1–'+slides.length+'), пусто — автоматически',String(t.planSlide||idx+1),'n']],v=>{const n=parseInt(v.n);if(!String(v.n).trim())delete t.planSlide;else if(n>=1&&n<=slides.length)t.planSlide=n;else{toast('Нет такого слайда');return}persist();renderRefs()})};
   pv.querySelector('[data-cal]').onclick=()=>{planCal={idx};renderRefs()};
   const cx=pv.querySelector('[data-calx]');if(cx)cx.onclick=()=>{planCal=null;renderRefs()};
   pv.querySelector('[data-ptx]').onclick=()=>{planText=!planText;planCal=null;renderRefs()};
@@ -768,7 +769,7 @@ function renderRefs(){
   const h=S.halls.find(h=>h.id===(z?z.hallId:(curHall||S.halls[0]?.id)));
   let hp=h?.plan?h.plan-1:autoPlan(h||{});
   // a zone's own floor plan ("Планировочные решения") wins over the whole-hall plan
-  const zplan=t?(t.planSlide||(t.pages||[]).find(p=>p<=slides.length&&/планиров/i.test(slides[p-1].head||''))):null;
+  const zplan=t?zonePlanSlide(t):null;planFallback=!!t&&!zplan;
   if(zplan)hp=zplan-1;
   let pg=[],zi=null,pos=-1;
   if(t){pg=(t.pages||[]).filter(p=>p<=slides.length);zi=z.slide?z.slide-1:(t.slide?t.slide-1:autoPhoto(t));if(pg.length>1&&zView[t.id]!=null)zi=pg[zView[t.id]]-1;pos=pg.indexOf(zi+1)}
@@ -1229,9 +1230,20 @@ const PDFL=window.WEB?'lib/jspdf.umd.min.js':'https://cdnjs.cloudflare.com/ajax/
 function loadImg(src){return new Promise(ok=>{if(!src)return ok(null);const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src})}
 function passOf(e){const im=imgOf(e);let m=im&&im.match(/p(\d+)\.jpg/);if(!m){const n=low(e.name);for(const k in PASS){const pn=low(PASS[k].n);if(pn.length>4&&!/\d/.test(pn)&&n.startsWith(pn.slice(0,12))){m=[0,k];break}}}return m&&PASS[m[1]]?{...PASS[m[1]],n0:m[1],photo:im||null,draw:PASS[m[1]].d?'img/d'+m[1]+'.jpg':null}:null}
 function charOf(e){const sp=specOf(e),ps=passOf(e),parts=[];if(sp)parts.push(sp.l);const md=(e.model||'').replace(/(^|;\s*)код [^;]*/g,'').replace(/прим\.:.*$/,'').replace(/^[;\s]+|[;\s]+$/g,'');if(md&&md!==e.name&&!low(md).startsWith(low(e.name).slice(0,20)))parts.push(md);if(ps&&ps.c)parts.push(ps.c);return parts.join(' · ').slice(0,260)}
+const PSTOP=new Set('концепция выставки золотое кольцо кольца россии область области планировочные решения решение интерактив элементы представлению обещания поездки концепт архитектурной графики слайд план'.split(' '));
+const ptoks=s=>new Set(low(s).replace(/[«»"().,:;/–—-]/g,' ').split(/\s+/).filter(w=>w.length>2&&!PSTOP.has(w)));
+/* zone plan slide (1-based): set by hand, a "Планировочные решения" slide among the zone's pages, or a shared one whose title names the zone (e.g. «Промышленное сердце и Купеческий край») */
+function zonePlanSlide(t){
+  if(!t)return null;if(t.planSlide)return t.planSlide;
+  const isP=p=>p<=slides.length&&/планиров/i.test(slides[p-1].head||'');
+  const own=(t.pages||[]).find(isP);if(own)return own;
+  const zt=new Set([...ptoks(t.name),...(t.pages||[]).filter(p=>p<=slides.length).flatMap(p=>[...ptoks(slides[p-1].head||'')])]);
+  let best=null,bs=0;slides.forEach((s,i)=>{if(!isP(i+1)||(t.pages||[]).includes(i+1))return;let sc=0;for(const w of ptoks(s.head||''))if(zt.has(w))sc++;if(sc>bs){bs=sc;best=i+1}});
+  return bs>=1?best:null;
+}
 function planIdxFor(t){
   const h=S.halls.find(x=>x.id===t.hallId);let hp=h?.plan?h.plan-1:autoPlan(h||{});
-  const zp=t.planSlide||(t.pages||[]).find(p=>p<=slides.length&&/планиров/i.test(slides[p-1].head||''));
+  const zp=zonePlanSlide(t);
   return zp?zp-1:hp;
 }
 async function exportPdf(){
@@ -1288,7 +1300,7 @@ async function exportPdf(){
     const num={};let n=0;for(const it of items)if(!num[it.e.id])num[it.e.id]=++n;
     const idx=planIdxFor(z);
     await drawPlan(idx,{x:M,y,w:W-2*M,h:560},new Set(ids),num);y+=580;
-    font(16);g.fillStyle='#888';g.fillText('Красным — оборудование зоны в масштабе'+(S.scaleSrc&&S.scaleSrc[idx]==='grid'?' (по метровой сетке)':'')+'. Номера на плане соответствуют строкам таблицы.',M,y);y+=34;
+    font(16);g.fillStyle='#888';g.fillText((zonePlanSlide(z)?'':'Своей планировки у зоны в презентации нет, показан общий план. ')+'Красным — оборудование зоны в масштабе'+(S.scaleSrc&&S.scaleSrc[idx]==='grid'?' (по метровой сетке)':'')+'. Номера на плане соответствуют строкам таблицы.',M,y);y+=34;
     table([{t:'№',w:60},{t:'Подзона',w:250},{t:'Оборудование',w:470},{t:'Характеристики',w:610},{t:'Кол-во',w:90,num:1},{t:'Габариты, м',w:154}],
       items.map((it,i)=>{const dm=dimsOf(it.e),sz=S.zones.find(q=>q.id===it.zid);return{v:[String(num[it.e.id]),sz&&sz.parent?sz.name:'—',it.e.name,charOf(it.e),String(it.ns.length),fm(dm.w)+' × '+fm(dm.d)],band:i%2}}),z.name);
   }
