@@ -198,6 +198,7 @@ tr.zonerow td{background:var(--card)}
 .found{border-color:var(--ink)}
 @media(min-width:721px){body.work .grid>.panel:not(.eq):not(.pres){position:sticky;top:10px;height:calc(100vh - 20px);max-height:none;overflow:hidden;display:flex;flex-direction:column}body.work .grid>.panel:not(.eq):not(.pres)>*{flex:none}body.work #tree{flex:1 1 auto;overflow:auto;min-height:0;padding-right:4px}}
 .eqg span{color:var(--mut);font-weight:400;margin-left:4px}.eqg{color:var(--ink);font-size:14px;font-weight:600}.src{color:var(--mut)}
+.card .ph{position:relative}.card .spec{position:absolute;top:6px;left:6px;z-index:1;background:#111;color:#fff;font:600 11px/1.5 inherit;padding:1px 7px;border-radius:4px;letter-spacing:.01em}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -770,6 +771,35 @@ function catOf(e){const t=e.name+' '+(e.group||'');for(const [c,r] of CATS)if(r.
 const CAT_ORDER=['Телевизоры','Мониторы и дисплеи','Сенсорные экраны','Сенсорные рамки','Проекторы','LED и голография','Интерактив и спецэффекты','Компьютеры','Ноутбуки','Планшеты','VR и трекинг','Звук','Камеры','Сеть, крепления, периферия','Такелаж и склад','Прочее'];
 const catIdx=c=>{const i=CAT_ORDER.indexOf(c);return i<0?99:i};
 const srcOf=g=>(g||'').replace(/^Склад: /,'').replace(/^Проект /,'').replace(/"/g,'').replace(/^Склад ВДК.*$/,'ВДК').replace(/^Есть паспорт, нет в таблице склада$/,'нет на складе').replace(/ \+ запас$/,'');
+const TVS=[24,27,32,40,42,43,48,49,50,55,58,60,65,70,75,77,85,86,98,100];
+const GPU={'1060':10,'1660':14,'3050':18,'2060':19,'3060':24,'4060':28,'4060ti':32,'5060':33,'3070':34,'5060ti':40,'4070':42,'4070s':48,'4080':58,'5070':50,'4090':70};
+const LMN={'eb-990u':3800,'tw710':3400,'tw750':3200,'tw740':3300,'tw650':3100,'ls100':4000,'l9q':5000};
+function specOf(e){
+  const t=(e.name+' '+(e.model||'')).replace(/\n/g,' '),lt=t.toLowerCase();
+  const m=t.match(/(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:"|”|''|-?\s*дюйм)/);
+  let d=m?parseFloat(m[1].replace(',','.')):0;
+  const isScreen=/телевизор|монитор|tv\b|дисплей|рамк|^\d{2}\s*"/i.test(t)||/^\s*\d{2}\s*"/.test(e.name);
+  if(!d&&/телевизор|tv\b|^\s*\d{2}/i.test(t)){for(const x of t.match(/[A-Za-z]{0,3}\d{2}[A-Za-z]/g)||[]){const n=+x.match(/\d{2}/)[0];if(TVS.includes(n)){d=n;break}}if(!d){const k=t.match(/pro\s+(\d{2})\b/i);if(k&&TVS.includes(+k[1]))d=+k[1]}}
+  const TAB={'sm-t870':11,'23073rpbfg':11,'cmr-w09':10.8,'tb-x606x':10.3,'ex111':10.1,'n105a':10.5,'df16n1':15.6,'15-cx0171':15.6};
+  if(!d)for(const [k,v] of Object.entries(TAB))if(lt.includes(k)){d=v;break}
+  if(!d&&/ноутбук/i.test(t)){const k=t.match(/\b(1[3-7][.,]\d)\b/);if(k)d=parseFloat(k[1].replace(',','.'))}
+  if(!d&&/планшет|pad|tab\b/i.test(t)){const k=t.match(/\b(1[0-4](?:\.\d)?)\b/);if(k)d=parseFloat(k[1])}
+  // PC / laptop GPU
+  let g=null,gs=0;
+  for(const k of lt.matchAll(/(?:rtx|gtx|видеокарта)?\s*(\d{4})\s*(ti|s\b|super)?/g)){const base=k[1],suf=k[2]?(k[2].startsWith('t')?'ti':'s'):'';if(GPU[base+suf]||GPU[base]){const sc=GPU[base+suf]||GPU[base];if(sc>gs){gs=sc;g=(+base>=2000?'RTX ':'GTX ')+base+(suf==='ti'?' Ti':suf==='s'?' S':'')}}}
+  const isPC=/(^|\s)пк(?![а-яё])|ноутбук|gaming|msi mag|jupiter|ardor/i.test(t)&&!/монитор|телевизор/i.test(t);
+  if(isPC){
+    let cpu='';const c=t.match(/(?:core\s*)?i([3579])[-\s]?(\d{4,5})[a-z]*/i)||t.match(/ryzen\s*([3579])\s*(\d{4}[a-z0-9]*)?/i)||t.match(/\b(R[3579])\s*(\d{4}\w*)/);
+    if(c)cpu=(/ryzen|^R/i.test(c[0])?'Ryzen ':'i')+c[1]+(c[2]?(/ryzen|^R/i.test(c[0])?' ':'-')+c[2].toUpperCase():'');
+    if(!g&&/14nue5/i.test(lt)){g='RTX 4070 S';gs=48}
+    let s=gs;if(/9950x3d/i.test(t))s=Math.max(s,60);let vl='';if(!s){const vm=t.match(/видеопамять\s*(\d+)/i);if(vm){s=+vm[1]*3;vl=vm[1]+' ГБ видео'}}
+    if(g||cpu||vl)return{l:g||cpu||vl,s:s||1};
+  }
+  if(/проектор|пректор|epson|barco/i.test(t)){let lm=0;const k=t.match(/(\d{1,2}[\s.]?\d{3})\s*(?:lm|лм|Lm|lm)/i)||t.match(/(\d{4,5})lm/i);if(k)lm=+k[1].replace(/[\s.]/g,'');if(!lm)for(const [k2,v] of Object.entries(LMN))if(lt.replace(/\s/g,'').includes(k2)){lm=v;break}if(lm)return{l:lm.toLocaleString('ru-RU')+' лм',s:lm}}
+  if(/колонк|саундбар|акуст/i.test(t)){const k=t.match(/(\d)\s*[хx]\s*(\d+)\s*Вт/i);let w=k?+k[1]*+k[2]:0;if(!w){const k2=t.match(/(\d+)\s*Вт/)||t.match(/(\d+)\s*W\b/);if(k2)w=+k2[1]}if(w)return{l:w+' Вт',s:w}}
+  if(d)return{l:(Math.round(d*10)/10+'').replace('.',',')+'"',s:d};
+  return null;
+}
 function renderEq(){
   const z=S.zones.find(z=>z.id===curZone);
   $('cur').textContent=z?zoneName(z.id)+' · нажмите карточку, чтобы добавить, или перетащите её на любую зону слева':'Выберите зону слева или перетащите карточку прямо на зону';
@@ -777,14 +807,14 @@ function renderEq(){
   const gs=[...new Set(S.eq.map(e=>e.group||'Без раздела'))],gsel=$('eqGroup'),gv=gsel.value;
   if(gsel.dataset.k!==gs.join('|')){gsel.innerHTML='<option value="">Все склады и проекты</option>'+gs.map(g=>'<option>'+esc(g)+'</option>').join('');gsel.value=gs.includes(gv)?gv:'';gsel.dataset.k=gs.join('|')}
   const q=low($('eqSearch').value.trim()),gf=gsel.value;
-  const list=S.eq.filter(e=>(!gf||(e.group||'Без раздела')===gf)&&(!q||low(e.name+' '+e.model).includes(q))).map((e,i)=>({e,i,c:catOf(e)})).sort((a,b)=>catIdx(a.c)-catIdx(b.c)||a.i-b.i);
+  const list=S.eq.filter(e=>(!gf||(e.group||'Без раздела')===gf)&&(!q||low(e.name+' '+e.model).includes(q))).map((e,i)=>({e,i,c:catOf(e),sp:specOf(e)})).sort((a,b)=>catIdx(a.c)-catIdx(b.c)||(b.sp?b.sp.s:-1)-(a.sp?a.sp.s:-1)||a.i-b.i);
   const cnt={};list.forEach(x=>cnt[x.c]=(cnt[x.c]||0)+1);
   let html='',lastG=null,open=false;
-  for(const {e,c:g} of list){
+  for(const {e,c:g,sp} of list){
     if(g!==lastG){if(open)html+='</div>';html+='<div class="eqg">'+esc(g)+' <span>'+cnt[g]+'</span></div><div class="cards">';open=true;lastG=g}
     const u=used(e),free=e.qty-u,mine=z?inZone(e.id,z.id):0,im=imgOf(e);
     html+='<div class="card'+(free?'':' out')+(mine?' has':'')+'" draggable="true" data-de="'+e.id+'" title="'+esc(e.name+(e.model?'\n'+e.model:''))+'">'+
-      '<div class="ph'+(im?' im':'')+'">'+(im?'<img alt="" loading="lazy" src="'+esc(im)+'">':'<span>'+esc((e.name.match(/[A-Za-zА-Яа-яЁё]+/)||[''])[0])+'</span>')+'</div>'+
+      '<div class="ph'+(im?' im':'')+'">'+(sp?'<b class="spec">'+esc(sp.l)+'</b>':'')+(im?'<img alt="" loading="lazy" src="'+esc(im)+'">':'<span>'+esc((e.name.match(/[A-Za-zА-Яа-яЁё]+/)||[''])[0])+'</span>')+'</div>'+
       '<div class="cn">'+esc(e.name)+'</div>'+
       '<div class="cf"><span>'+(free?'свободно '+free+' из '+e.qty:'все '+e.qty+' расставлены')+'</span><span class="src">'+esc(srcOf(e.group))+'</span>'+(e.pass?'<span class="pass">паспорт</span>':'')+'</div>'+
       (mine?'<div class="cz"><button class="mini" data-minus="'+e.id+'" aria-label="Убрать одну из зоны">−</button><b>'+mine+' в зоне</b><button class="mini" data-plus="'+e.id+'" aria-label="Добавить ещё одну">+</button></div>':'')+
