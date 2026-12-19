@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Расстановка оборудования по зонам</title>
-<meta name="claude:search" content="Рабочий инструмент для расстановки оборудования по залам и зонам экспозиции. Загружается презентация (PDF или PPTX), по слайдам создаются залы и зоны, затем кликом по свободным единицам оборудования они закрепляются за выбранной зоной. Итог выводится таблицей по залам и зонам и выгружается в Excel. Похоже на планировщик экспликации или ведомость оборудования.">
+<title>Расстановка оборудования по залам и зонам</title>
+<meta name="claude:search" content="Рабочий инструмент для расстановки оборудования по залам и зонам экспозиции. Загружается презентация (PDF или PPTX), по слайдам создаются залы и зоны, затем кликом по свободным единицам оборудования они закрепляются за выбранным залом или зоной. Итог выводится таблицей по залам и зонам и выгружается в Excel. Похоже на планировщик экспликации или ведомость оборудования.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -228,7 +228,7 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
 <header>
   <div class="top">
     <div>
-      <h1>Расстановка оборудования по зонам</h1>
+      <h1>Расстановка оборудования по залам и зонам</h1>
       <p><span class="save" id="saveSt"></span></p>
     </div>
     <div class="acts">
@@ -243,7 +243,7 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
     <button role="tab" id="tHome" aria-selected="false">Проекты</button>
     <span class="crumb" id="projName"></span>
     <button role="tab" id="tPlan" aria-selected="true">Расстановка</button>
-    <button role="tab" id="tSet" aria-selected="false" hidden>Презентация и зоны</button>
+    <button role="tab" id="tSet" aria-selected="false" hidden>Презентация и залы</button>
     <button role="tab" id="tRes" aria-selected="false">Итоговая таблица</button>
   </nav>
 </header>
@@ -258,17 +258,17 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
   </div>
 
   <div class="panel">
-    <h2>Залы и зоны <span><button class="icon" id="bDetect" title="Найти зоны в презентации">Найти зоны в презентации</button><button class="icon" id="bAddHall" title="Добавить зал">+ зал</button></span></h2>
+    <h2>Залы и зоны <span><button class="icon" id="bDetect" title="Найти залы в презентации">Найти залы в презентации</button><button class="icon" id="bAddHall" title="Добавить проект">+ проект</button></span></h2>
     <div class="refs" id="refs" hidden></div>
     <div id="found" class="found" hidden></div>
     <div id="tree"></div>
-    <details id="manual" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Добавить зону вручную</summary>
+    <details id="manual" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Добавить зал вручную</summary>
     <div class="form" id="zform" style="margin-top:8px">
-      <label>Зал<select id="selHall"></select></label>
-      <label>Название зоны<input id="inZone" placeholder="Например, Пролог"></label>
+      <label>Проект<select id="selHall"></select></label>
+      <label>Название зала<input id="inZone" placeholder="Например, Пролог"></label>
       <button class="pri" id="bAddZone">Добавить</button>
     </div>
-    <p class="mut" id="zhint" style="margin:6px 0 0">Можно нажать заголовок под слайдом, он подставится как название. Зона запомнит текущий слайд как фото зоны.</p>
+    <p class="mut" id="zhint" style="margin:6px 0 0">Можно нажать заголовок под слайдом, он подставится как название. Зал запомнит текущий слайд как фото зала.</p>
     </details>
   </div>
 
@@ -567,17 +567,17 @@ const cap=t=>{t=t.replace(/\s+/g,' ').trim();return t.charAt(0).toUpperCase()+t.
 let presName='';
 function hallName(){const b=(presName||'').replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\b\d{2,4}([ ._-]\d{1,4})*\b/g,'').replace(/концепция|презентация/ig,'').replace(/\s+/g,' ').trim();return b?cap(b):'Зал '+(S.halls.length+1)}
 let found=null,lastDet=null;const zView={};
-$('bDetect').onclick=()=>{if(!slides.length){toast('Сначала прикрепите презентацию');return}if(!lastDet){toast('Прикрепите презентацию заново, чтобы найти зоны');return}found=JSON.parse(JSON.stringify(lastDet));renderFound();$('found').scrollIntoView({block:'nearest'})};
+$('bDetect').onclick=()=>{if(!slides.length){toast('Сначала прикрепите презентацию');return}if(!lastDet){toast('Прикрепите презентацию заново, чтобы найти залы');return}found=JSON.parse(JSON.stringify(lastDet));renderFound();$('found').scrollIntoView({block:'nearest'})};
 function renderFound(){
   const box=$('found');if(!box)return;
   if(!found){box.hidden=true;return}
   box.hidden=false;
   const z=found.zones;
-  if(!z.length){box.innerHTML='<b>Зоны в презентации не нашлись автоматически.</b><p class="mut">Добавьте их вручную: откройте слайд, нажмите его заголовок и «Добавить».</p><button id="fClose">Понятно</button>';$('fClose').onclick=()=>{found=null;renderFound()};return}
-  const halls='<option value="new">Новый зал</option>'+S.halls.map(h=>'<option value="'+h.id+'">'+esc(h.name)+'</option>').join('');
-  box.innerHTML='<b>Найдено зон: '+z.length+'</b>'+(found.plan?' <span class="mut">· план с легендой на слайде '+found.plan+'</span>':' <span class="mut">· по заголовкам слайдов</span>')+
-   '<div class="frow"><label>Зал<select id="fHall">'+halls+'</select></label><label id="fNewL">Название нового зала<input id="fNew" value="'+esc(found.hall)+'"></label></div>'+
-   '<div class="flist">'+z.map((x,i)=>'<label class="fz"><input type="checkbox" data-fi="'+i+'" checked><input class="fn" data-fn="'+i+'" value="'+esc(x.name)+'" aria-label="Название зоны"><span class="mut">'+(x.pages.length?'сл. '+rng(x.pages):'слайдов не найдено')+'</span></label>').join('')+'</div>'+
+  if(!z.length){box.innerHTML='<b>Залы в презентации не нашлись автоматически.</b><p class="mut">Добавьте их вручную: откройте слайд, нажмите его заголовок и «Добавить».</p><button id="fClose">Понятно</button>';$('fClose').onclick=()=>{found=null;renderFound()};return}
+  const halls='<option value="new">Новый проект</option>'+S.halls.map(h=>'<option value="'+h.id+'">'+esc(h.name)+'</option>').join('');
+  box.innerHTML='<b>Найдено залов: '+z.length+'</b>'+(found.plan?' <span class="mut">· план с легендой на слайде '+found.plan+'</span>':' <span class="mut">· по заголовкам слайдов</span>')+
+   '<div class="frow"><label>Проект<select id="fHall">'+halls+'</select></label><label id="fNewL">Название нового проекта<input id="fNew" value="'+esc(found.hall)+'"></label></div>'+
+   '<div class="flist">'+z.map((x,i)=>'<label class="fz"><input type="checkbox" data-fi="'+i+'" checked><input class="fn" data-fn="'+i+'" value="'+esc(x.name)+'" aria-label="Название зала"><span class="mut">'+(x.pages.length?'сл. '+rng(x.pages):'слайдов не найдено')+'</span></label>').join('')+'</div>'+
    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="fAdd">Добавить отмеченные</button><button id="fClose">Скрыть</button></div>';
   const sync=()=>{$('fNewL').hidden=$('fHall').value!=='new'};$('fHall').onchange=sync;sync();
   $('fClose').onclick=()=>{found=null;renderFound()};
@@ -596,7 +596,7 @@ function addFound(hid,newName,pick){
     for(const x of z){const nm=x.name;if(!nm)continue;
       if(S.zones.some(o=>o.hallId===hid&&low(o.name)===low(nm)))continue;S.zones.push({id:'z'+uid(),hallId:hid,name:nm,slide:x.slide,pages:x.pages});add++}
     ensureSubs();found=null;tab('work');renderAll();persist();
-    const h=S.halls.find(h=>h.id===hid);toast('Зал «'+(h?.name||'')+'»: добавлено зон '+add+'. Выберите зону слева.');
+    const h=S.halls.find(h=>h.id===hid);toast('Проект «'+(h?.name||'')+'»: добавлено залов '+add+'. Выберите зал слева.');
   }
 }
 function autoAdd(det){
@@ -688,8 +688,8 @@ function planHtml(idx,sl){
   }
   for(const L of (S.labels||[]))if(L.s===idx&&L.h===curHall)o+='<div class="plab'+(selLab===L.id?' sel':'')+'" data-lb="'+L.id+'" style="left:'+(L.x*100)+'%;top:'+(L.y*100)+'%" title="Двойной клик — изменить, Delete — удалить">'+esc(L.t)+'</div>';
   return '<div class="viewer pv'+(planText?' adding':'')+'" data-pv="'+idx+'"><img alt="" src="'+esc(sl.img)+'" draggable="false"><div class="pov">'+o+'</div>'+
-    '<div class="ptools"><button class="mini'+(planText?' on':'')+'" data-ptx title="Добавить текстовую подпись">+ Текст</button><button class="mini" data-cal title="Задать масштаб по отрезку известной длины">'+(set?(S.scaleSrc&&S.scaleSrc[idx]==='grid'?'Сетка 1 м · ':'Масштаб: ')+String(Math.round(M*10)/10).replace('.',',')+' м по ширине':'Задать масштаб')+'</button><button class="mini" data-pick title="Выбрать другой слайд как планировку этой зоны">Другой слайд</button><button class="mini" data-big title="Развернуть план">'+(planBig?'Свернуть':'⤢ Крупнее')+'</button></div>'+
-    (planText?'<div class="pcal">Кликните на плане, где поставить подпись <button class="mini" data-ptxx>Отмена</button></div>':planCal?'<div class="pcal">'+(planCal.a?'Отметьте вторую точку':'Отметьте начало отрезка известной длины, например угол клетки сетки')+' <button class="mini" data-calx>Отмена</button></div>':(planFallback?'<div class="pcal soft">Своей планировки у этой зоны в презентации нет, показан общий план. Нажмите «Другой слайд», чтобы выбрать вручную.</div>':!set?'<div class="pcal soft">Сетку на плане найти не удалось, масштаб примерный. Нажмите «Задать масштаб» и отметьте одну клетку.</div>':''))+'</div>';
+    '<div class="ptools"><button class="mini'+(planText?' on':'')+'" data-ptx title="Добавить текстовую подпись">+ Текст</button><button class="mini" data-cal title="Задать масштаб по отрезку известной длины">'+(set?(S.scaleSrc&&S.scaleSrc[idx]==='grid'?'Сетка 1 м · ':'Масштаб: ')+String(Math.round(M*10)/10).replace('.',',')+' м по ширине':'Задать масштаб')+'</button><button class="mini" data-pick title="Выбрать другой слайд как планировку этого зала">Другой слайд</button><button class="mini" data-big title="Развернуть план">'+(planBig?'Свернуть':'⤢ Крупнее')+'</button></div>'+
+    (planText?'<div class="pcal">Кликните на плане, где поставить подпись <button class="mini" data-ptxx>Отмена</button></div>':planCal?'<div class="pcal">'+(planCal.a?'Отметьте вторую точку':'Отметьте начало отрезка известной длины, например угол клетки сетки')+' <button class="mini" data-calx>Отмена</button></div>':(planFallback?'<div class="pcal soft">Своей планировки у этого зала в презентации нет, показан общий план. Нажмите «Другой слайд», чтобы выбрать вручную.</div>':!set?'<div class="pcal soft">Сетку на плане найти не удалось, масштаб примерный. Нажмите «Задать масштаб» и отметьте одну клетку.</div>':''))+'</div>';
 }
 function bindPlan(r,idx){
   const pv=r.querySelector('.pv');if(!pv)return;
@@ -776,8 +776,8 @@ function renderRefs(){
   if(t){pg=(t.pages||[]).filter(p=>p<=slides.length);zi=z.slide?z.slide-1:(t.slide?t.slide-1:autoPhoto(t));if(pg.length>1&&zView[t.id]!=null)zi=pg[zView[t.id]]-1;pos=pg.indexOf(zi+1)}
   const showZone=!!t&&refMode==='zone'&&zi!=null;
   const idx=showZone?zi:hp;const sl=idx!=null?slides[idx]:null;
-  const seg=t?'<div class="seg" role="tablist"><button role="tab" data-rm2="zone" aria-selected="'+showZone+'">Слайд зоны</button><button role="tab" data-rm2="map" aria-selected="'+(!showZone)+'">'+(zplan?'Планировка зоны':'Карта зала')+'</button></div>':'<div class="seg"><span class="mut">Карта зала</span></div>';
-  const nav=showZone&&pg.length>1?'<span class="snav"><button class="mini" data-zv="-1" aria-label="Предыдущий слайд зоны">‹</button>'+(pos<0?'–':pos+1)+' / '+pg.length+'<button class="mini" data-zv="1" aria-label="Следующий слайд зоны">›</button></span>':'';
+  const seg=t?'<div class="seg" role="tablist"><button role="tab" data-rm2="zone" aria-selected="'+showZone+'">Слайд зала</button><button role="tab" data-rm2="map" aria-selected="'+(!showZone)+'">'+(zplan?'Планировка зала':'План экспозиции')+'</button></div>':'<div class="seg"><span class="mut">План экспозиции</span></div>';
+  const nav=showZone&&pg.length>1?'<span class="snav"><button class="mini" data-zv="-1" aria-label="Предыдущий слайд зала">‹</button>'+(pos<0?'–':pos+1)+' / '+pg.length+'<button class="mini" data-zv="1" aria-label="Следующий слайд зала">›</button></span>':'';
   const isPlan=!showZone&&sl&&sl.img&&!!curZone;
   r.innerHTML='<div class="vhead">'+seg+nav+'</div>'+(isPlan?planHtml(idx,sl):sl?'<button class="viewer" data-go="'+idx+'" aria-label="Открыть крупно">'+(sl.img?'<img alt="" src="'+esc(sl.img)+'">':'<span class="mut">'+esc(sl.head||'')+'</span>')+'</button>':'<div class="viewer"><span class="mut">Слайд не найден</span></div>');
   r.hidden=false;
@@ -794,7 +794,7 @@ function renderRefs(){
       hd.onpointerup=()=>{hd.onpointermove=null;hd.onpointerup=null}};
     const vw=r.querySelector('button.viewer');if(vw)vw.ondblclick=()=>{planBig=false;renderRefs()};
     if(!isPlan&&pg.length>1&&vw){const wrap=document.createElement('div');wrap.className='bigwrap';vw.replaceWith(wrap);wrap.appendChild(vw);
-      for(const d of [-1,1]){const a=document.createElement('button');a.className='bigarr '+(d<0?'l':'r');a.setAttribute('aria-label',d<0?'Предыдущий слайд зоны':'Следующий слайд зоны');a.textContent=d<0?'‹':'›';a.onclick=ev=>{ev.stopPropagation();const c=pos<0?0:pos;zView[t.id]=(c+d+pg.length)%pg.length;renderRefs()};wrap.appendChild(a)}}
+      for(const d of [-1,1]){const a=document.createElement('button');a.className='bigarr '+(d<0?'l':'r');a.setAttribute('aria-label',d<0?'Предыдущий слайд зала':'Следующий слайд зала');a.textContent=d<0?'‹':'›';a.onclick=ev=>{ev.stopPropagation();const c=pos<0?0:pos;zView[t.id]=(c+d+pg.length)%pg.length;renderRefs()};wrap.appendChild(a)}}
   }else{r.style.left='';r.style.top=''}
   if(isPlan)bindPlan(r,idx);
   r.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const i=+b.dataset.go;if(document.body.classList.contains('work')){if(!planBig){planBig=true;renderRefs()}}else goSlide(i)});
@@ -811,11 +811,11 @@ function renderPres(){
   const zs=slideZones(curSlide);
   box.innerHTML='<div class="stage" id="drop">'+view+'</div>'+
    '<div class="slnav"><button id="pv" aria-label="Предыдущий слайд">←</button><b>Слайд '+(curSlide+1)+' / '+slides.length+'</b><button id="nx" aria-label="Следующий слайд">→</button><span class="mut" style="margin-left:auto">'+esc(S.pres?.name||'')+'</span></div>'+
-   (zs.length?'<div class="mut">Зоны этого слайда: '+zs.map(z=>'<button class="icon" data-gz="'+z.id+'"><u>'+esc(z.name)+'</u></button>').join(' ')+'</div>':'')+
-   '<div class="assign"><span>Этот слайд —</span><span>схема зала</span><select id="asH">'+S.halls.map(h=>'<option value="'+h.id+'">'+esc(h.name)+'</option>').join('')+'</select><button id="asHb">Назначить</button>'+(curZone?'<button id="asZb">Фото зоны «'+esc(S.zones.find(z=>z.id===curZone)?.name||'')+'»</button>':'')+'</div>'+
-   (planOf(curSlide).length?'<div class="mut">Схема зала: '+planOf(curSlide).map(h=>esc(h.name)).join(', ')+'</div>':'')+
-   '<div class="lines">'+s.lines.slice(0,24).map((l,i)=>'<button data-ln="'+i+'" title="Подставить в название зоны">'+esc(l.length>60?l.slice(0,60)+'…':l)+'</button>').join('')+'</div>'+
-   '<div class="srch"><input id="pq" type="search" placeholder="Поиск по тексту презентации: схема, название зоны…" value="'+esc(q)+'"><span class="mut" id="pqn"></span></div>'+
+   (zs.length?'<div class="mut">Залы этого слайда: '+zs.map(z=>'<button class="icon" data-gz="'+z.id+'"><u>'+esc(z.name)+'</u></button>').join(' ')+'</div>':'')+
+   '<div class="assign"><span>Этот слайд —</span><span>план экспозиции</span><select id="asH">'+S.halls.map(h=>'<option value="'+h.id+'">'+esc(h.name)+'</option>').join('')+'</select><button id="asHb">Назначить</button>'+(curZone?'<button id="asZb">Фото зала «'+esc(S.zones.find(z=>z.id===curZone)?.name||'')+'»</button>':'')+'</div>'+
+   (planOf(curSlide).length?'<div class="mut">План экспозиции: '+planOf(curSlide).map(h=>esc(h.name)).join(', ')+'</div>':'')+
+   '<div class="lines">'+s.lines.slice(0,24).map((l,i)=>'<button data-ln="'+i+'" title="Подставить в название зала">'+esc(l.length>60?l.slice(0,60)+'…':l)+'</button>').join('')+'</div>'+
+   '<div class="srch"><input id="pq" type="search" placeholder="Поиск по тексту презентации: схема, название зала…" value="'+esc(q)+'"><span class="mut" id="pqn"></span></div>'+
    '<div class="thumbs" id="thumbs">'+slides.map((x,i)=>'<button data-sl="'+i+'" title="'+esc(x.head||'')+'" class="'+(i===curSlide?'on ':'')+(slideZones(i).length||planOf(i).length?'has ':'')+hitCls(i)+'" aria-label="Слайд '+(i+1)+'">'+(x.img?'<img loading="lazy" alt="" src="'+esc(x.img)+'">':'<img alt="">')+'<span>'+(i+1)+'</span></button>').join('')+'</div>';
   $('pv').onclick=()=>goSlide(curSlide-1);$('nx').onclick=()=>goSlide(curSlide+1);
   box.querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>goSlide(+b.dataset.sl));
@@ -823,8 +823,8 @@ function renderPres(){
   box.querySelectorAll('[data-gz]').forEach(b=>b.onclick=()=>selectZone(b.dataset.gz));
   bindDrop($('drop'));
   $('asH').value=S.zones.find(z=>z.id===curZone)?.hallId||S.halls[0]?.id;
-  $('asHb').onclick=()=>{const h=S.halls.find(h=>h.id===$('asH').value);if(!h)return;h.plan=curSlide+1;renderAll();persist();toast('Слайд '+(curSlide+1)+' — схема зала «'+h.name+'»')};
-  if($('asZb'))$('asZb').onclick=()=>{const z=S.zones.find(z=>z.id===curZone);z.slide=curSlide+1;renderAll();persist();toast('Слайд '+(curSlide+1)+' — фото зоны «'+z.name+'»')};
+  $('asHb').onclick=()=>{const h=S.halls.find(h=>h.id===$('asH').value);if(!h)return;h.plan=curSlide+1;renderAll();persist();toast('Слайд '+(curSlide+1)+' — план экспозиции «'+h.name+'»')};
+  if($('asZb'))$('asZb').onclick=()=>{const z=S.zones.find(z=>z.id===curZone);z.slide=curSlide+1;renderAll();persist();toast('Слайд '+(curSlide+1)+' — фото зала «'+z.name+'»')};
   const pq=$('pq');pq.oninput=()=>{q=pq.value;applySearch()};pq.onkeydown=e=>{if(e.key==='Enter'){const h=matches(q);if(h.length){const nx=h.find(i=>i>curSlide)??h[0];goSlide(nx);setTimeout(()=>{const p=$('pq');p.focus();p.setSelectionRange(p.value.length,p.value.length)},0)}}};
   applySearch();
   box.querySelector('.thumbs .on')?.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -846,11 +846,11 @@ function dropZone(id){const z=S.zones.find(z=>z.id===id);if(!z)return;const ids=
 function zrow(z,sub,work){
   const n=sub?ownCount(z.id):zoneCount(z.id);
   return '<div class="zone'+(sub?' sub':'')+(z.id===curZone?' on':'')+'" data-z="'+z.id+'" tabindex="0" role="button"><span class="nm">'+esc(z.name)+(z.slide?' <span class="sl">· слайд '+z.slide+'</span>':'')+'</span><span class="ct">'+(n||'')+'</span>'+
-   (sub?'':'<button class="icon" data-az="'+z.id+'" title="Добавить подзону">+</button>')+'<button class="icon" data-rz="'+z.id+'" title="Переименовать">✎</button><button class="icon" data-dz="'+z.id+'" title="Удалить">✕</button></div>';
+   (sub?'':'<button class="icon" data-az="'+z.id+'" title="Добавить зону">+</button>')+'<button class="icon" data-rz="'+z.id+'" title="Переименовать">✎</button><button class="icon" data-dz="'+z.id+'" title="Удалить">✕</button></div>';
 }
 function zitems(zid){
   const it=itemsOf(zid);if(!it.length)return '';
-  return '<ul class="zi">'+it.map(i=>'<li draggable="true" data-mv="'+zid+'|'+i.e.id+'" title="Перетащите на другую зону, чтобы перенести"><span>'+eqIcon(i.e)+esc(i.e.name)+(i.ns.length>1?' <span class="mut">× '+i.ns.length+'</span>':'')+'</span><button class="icon" data-rm="'+zid+'|'+i.e.id+'" title="Убрать одну" aria-label="Убрать '+esc(i.e.name)+'">✕</button></li>').join('')+'</ul>';
+  return '<ul class="zi">'+it.map(i=>'<li draggable="true" data-mv="'+zid+'|'+i.e.id+'" title="Перетащите в другой зал или зону, чтобы перенести"><span>'+eqIcon(i.e)+esc(i.e.name)+(i.ns.length>1?' <span class="mut">× '+i.ns.length+'</span>':'')+'</span><button class="icon" data-rm="'+zid+'|'+i.e.id+'" title="Убрать одну" aria-label="Убрать '+esc(i.e.name)+'">✕</button></li>').join('')+'</ul>';
 }
 function renderTree(){
   const work=document.body.classList.contains('work');
@@ -858,19 +858,19 @@ function renderTree(){
   sel.innerHTML=S.halls.map(h=>'<option value="'+h.id+'">'+esc(h.name)+'</option>').join('');
   const cz=S.zones.find(z=>z.id===curZone);
   sel.value=S.halls.some(h=>h.id===keep)?keep:(cz?.hallId||S.halls[S.halls.length-1]?.id||'');
-  if(work&&!S.zones.length){$('tree').innerHTML='<p class="mut">Залов и зон пока нет. <button class="icon" id="goSet" style="display:inline;padding:0"><u>Прикрепите презентацию</u></button> (PDF или PPTX), и зоны появятся сами.</p>';$('goSet').onclick=()=>$('fPres').click();return}
+  if(work&&!S.zones.length){$('tree').innerHTML='<p class="mut">Залов пока нет. <button class="icon" id="goSet" style="display:inline;padding:0"><u>Прикрепите презентацию</u></button> (PDF или PPTX), и залы появятся сами.</p>';$('goSet').onclick=()=>$('fPres').click();return}
   const open=topOf(curZone)?.id;
   $('tree').innerHTML=S.halls.filter(h=>!curHall||h.id===curHall).map(h=>{
     const zs=tops(h.id);
-    return '<div class="hall"><div class="hh"><span>'+esc(h.name)+(h.plan?' <span class="mut" style="font-weight:400">· схема: слайд '+h.plan+'</span>':'')+'</span><button class="icon" data-rh="'+h.id+'" title="Переименовать зал">✎</button><button class="icon" data-dh="'+h.id+'" title="Удалить зал">✕</button></div>'+
+    return '<div class="hall"><div class="hh"><span>'+esc(h.name)+(h.plan?' <span class="mut" style="font-weight:400">· схема: слайд '+h.plan+'</span>':'')+'</span><button class="icon" data-rh="'+h.id+'" title="Переименовать проект">✎</button><button class="icon" data-dh="'+h.id+'" title="Удалить проект">✕</button></div>'+
      (zs.length?zs.map(z=>{
        const ks=kids(z.id),exp=!work||z.id===open;
        let s=zrow(z,false,work);
        if(exp&&(ks.length||work)){
-         s+='<div class="zbox">'+(work?zitems(z.id):'')+ks.map(k=>zrow(k,true,work)+(work?zitems(k.id):'')).join('')+(work?'<button class="icon addsub" data-az="'+z.id+'">+ подзона</button>':'')+'</div>';
+         s+='<div class="zbox">'+(work?zitems(z.id):'')+ks.map(k=>zrow(k,true,work)+(work?zitems(k.id):'')).join('')+(work?'<button class="icon addsub" data-az="'+z.id+'">+ зона</button>':'')+'</div>';
        }
        return s;
-     }).join(''):'<p class="mut" style="margin:6px 0">Зон пока нет</p>')+'</div>';
+     }).join(''):'<p class="mut" style="margin:6px 0">Залов пока нет</p>')+'</div>';
   }).join('');
   const t=$('tree');
   t.querySelectorAll('[data-z]').forEach(e=>{
@@ -882,11 +882,11 @@ function renderTree(){
   });
   t.querySelectorAll('[data-mv]').forEach(li=>li.ondragstart=ev=>{ev.stopPropagation();const[zid,eid]=li.dataset.mv.split('|');drag={e:eid,from:zid};document.body.classList.add('dragging')});
   t.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const[zid,eid]=b.dataset.rm.split('|');const e=S.eq.find(x=>x.id===eid);for(let i=e.qty;i>=1;i--)if(S.as[key(eid,i)]===zid){delete S.as[key(eid,i)];break}renderTree();renderEq();persist()});
-  t.querySelectorAll('[data-az]').forEach(b=>b.onclick=()=>{const p=S.zones.find(z=>z.id===b.dataset.az);ask('Новая подзона в «'+p.name+'»',[['Название','','n']],v=>{const n=v.n.trim();if(!n)return;const k={id:'z'+uid(),hallId:p.hallId,parent:p.id,name:n,slide:null};S.zones.splice(S.zones.indexOf(p)+1+kids(p.id).length,0,k);curZone=k.id;renderAll();persist()})});
-  t.querySelectorAll('[data-rz]').forEach(b=>b.onclick=()=>{const z=S.zones.find(z=>z.id===b.dataset.rz);ask(z.parent?'Подзона':'Зона',[['Название',z.name,'n'],...(z.parent?[]:[['Проект',z.hallId,'h','hall'],['Зал (пусто — как у проекта)',z.room||'','r']]),['Слайд с фото (номер)',z.slide||'','s']],v=>{if(v.n.trim())z.name=v.n.trim();if(!z.parent)z.room=(v.r||'').trim();if(v.h){z.hallId=v.h;kids(z.id).forEach(k=>k.hallId=v.h)}z.slide=parseInt(v.s)||null;renderAll();persist()})});
-  t.querySelectorAll('[data-dz]').forEach(b=>b.onclick=()=>{const z=S.zones.find(z=>z.id===b.dataset.dz);const n=zoneCount(z.id),k=kids(z.id).length;ask('Удалить '+(z.parent?'подзону':'зону')+' «'+z.name+'»'+(k?' и её подзоны ('+k+')':'')+'?'+(n?' Освободится единиц: '+n+'.':''),[],()=>{dropZone(z.id);renderAll();persist()})});
-  t.querySelectorAll('[data-rh]').forEach(b=>b.onclick=()=>{const h=S.halls.find(h=>h.id===b.dataset.rh);ask('Проект',[['Название',h.name,'n'],['Зал (если всё в одном зале)',h.room||'','r'],['Слайд с общим планом (номер)',h.plan||'','p']],v=>{if(v.n.trim())h.name=v.n.trim();h.room=(v.r||'').trim();h.plan=parseInt(v.p)||null;renderAll();persist()})});
-  t.querySelectorAll('[data-dh]').forEach(b=>b.onclick=()=>{const h=S.halls.find(h=>h.id===b.dataset.dh);const zs=tops(h.id);ask('Удалить зал «'+h.name+'»'+(zs.length?' и его зоны ('+zs.length+')':'')+'?',[],()=>{zs.forEach(z=>dropZone(z.id));S.halls=S.halls.filter(x=>x!==h);if(!S.halls.length)S.halls.push({id:'h'+uid(),name:'Зал 1'});renderAll();persist()})});
+  t.querySelectorAll('[data-az]').forEach(b=>b.onclick=()=>{const p=S.zones.find(z=>z.id===b.dataset.az);ask('Новая зона в зале «'+p.name+'»',[['Название','','n']],v=>{const n=v.n.trim();if(!n)return;const k={id:'z'+uid(),hallId:p.hallId,parent:p.id,name:n,slide:null};S.zones.splice(S.zones.indexOf(p)+1+kids(p.id).length,0,k);curZone=k.id;renderAll();persist()})});
+  t.querySelectorAll('[data-rz]').forEach(b=>b.onclick=()=>{const z=S.zones.find(z=>z.id===b.dataset.rz);ask(z.parent?'Зона':'Зал',[['Название',z.name,'n'],...(z.parent?[]:[['Проект',z.hallId,'h','hall'],['Площадка (пусто — как у проекта)',z.room||'','r']]),['Слайд с фото (номер)',z.slide||'','s']],v=>{if(v.n.trim())z.name=v.n.trim();if(!z.parent)z.room=(v.r||'').trim();if(v.h){z.hallId=v.h;kids(z.id).forEach(k=>k.hallId=v.h)}z.slide=parseInt(v.s)||null;renderAll();persist()})});
+  t.querySelectorAll('[data-dz]').forEach(b=>b.onclick=()=>{const z=S.zones.find(z=>z.id===b.dataset.dz);const n=zoneCount(z.id),k=kids(z.id).length;ask('Удалить '+(z.parent?'зону':'зал')+' «'+z.name+'»'+(k?' и его зоны ('+k+')':'')+'?'+(n?' Освободится единиц: '+n+'.':''),[],()=>{dropZone(z.id);renderAll();persist()})});
+  t.querySelectorAll('[data-rh]').forEach(b=>b.onclick=()=>{const h=S.halls.find(h=>h.id===b.dataset.rh);ask('Проект',[['Название',h.name,'n'],['Площадка',h.room||'','r'],['Слайд с общим планом (номер)',h.plan||'','p']],v=>{if(v.n.trim())h.name=v.n.trim();h.room=(v.r||'').trim();h.plan=parseInt(v.p)||null;renderAll();persist()})});
+  t.querySelectorAll('[data-dh]').forEach(b=>b.onclick=()=>{const h=S.halls.find(h=>h.id===b.dataset.dh);const zs=tops(h.id);ask('Удалить проект «'+h.name+'»'+(zs.length?' и его залы ('+zs.length+')':'')+'?',[],()=>{zs.forEach(z=>dropZone(z.id));S.halls=S.halls.filter(x=>x!==h);if(!S.halls.length)S.halls.push({id:'h'+uid(),name:'Зал 1'});renderAll();persist()})});
 }
 let drag=null;
 /* one unit per drop: a dragged chip moves that unit, a dragged row takes the next free one */
@@ -951,12 +951,12 @@ function selectZone(id){
   renderTree();renderEq();persist();
 }
 $('bAddZone').onclick=()=>{
-  const n=$('inZone').value.trim();if(!n){$('inZone').focus();toast('Введите название зоны или нажмите строку текста на слайде');return}
+  const n=$('inZone').value.trim();if(!n){$('inZone').focus();toast('Введите название зала или нажмите строку текста на слайде');return}
   const z={id:'z'+uid(),hallId:$('selHall').value,name:n,slide:slides.length?curSlide+1:null};
   S.zones.push(z);$('inZone').value='';curZone=z.id;renderAll();persist();
 };
 $('inZone').onkeydown=e=>{if(e.key==='Enter')$('bAddZone').click()};
-$('bAddHall').onclick=()=>ask('Новый зал',[['Название','Зал '+(S.halls.length+1),'n']],v=>{const n=v.n.trim();if(!n)return;const h={id:'h'+uid(),name:n};S.halls.push(h);renderTree();$('selHall').value=h.id;persist()});
+$('bAddHall').onclick=()=>ask('Новый проект',[['Название','Проект '+(S.halls.length+1),'n']],v=>{const n=v.n.trim();if(!n)return;const h={id:'h'+uid(),name:n};S.halls.push(h);renderTree();$('selHall').value=h.id;persist()});
 
 /* ---------- equipment ---------- */
 const key=(eid,n)=>eid+'#'+n;
@@ -1050,7 +1050,7 @@ function slotsHtml(e){
 }
 function renderEq(){
   const z=S.zones.find(z=>z.id===curZone);
-  $('cur').textContent=z?zoneName(z.id)+' · нажмите карточку, чтобы добавить, или перетащите её на любую зону слева':'Выберите зону слева или перетащите карточку прямо на зону';
+  $('cur').textContent=z?zoneName(z.id)+' · нажмите карточку, чтобы добавить, или перетащите её на любой зал или зону слева':'Выберите зал слева или перетащите карточку прямо на зал или зону';
   renderRefs();
   const gs=[...new Set(S.eq.map(e=>e.group||'Без раздела'))],gsel=$('eqGroup'),gv=gsel.value;
   if(gsel.dataset.k!==gs.join('|')){gsel.innerHTML='<option value="">Все склады и проекты</option>'+gs.map(g=>'<option>'+esc(g)+'</option>').join('');gsel.value=gs.includes(gv)?gv:'';gsel.dataset.k=gs.join('|')}
@@ -1065,12 +1065,12 @@ function renderEq(){
       '<div class="ph'+(im?' im':'')+'">'+(sp?'<b class="spec">'+esc(sp.l)+'</b>':'')+(im?'<img alt="" loading="lazy" src="'+esc(im)+'">':'<span class="phi">'+eqIcon(e)+'</span>')+'</div>'+
       '<div class="cn">'+eqIcon(e)+esc(e.name)+'</div>'+
       slotsHtml(e)+'<div class="cf"><span>'+(free?'свободно '+free+' из '+e.qty:'все '+e.qty+' расставлены')+'</span><span class="src">'+esc(srcOf(e.group))+'</span>'+(e.pass?'<span class="pass">паспорт</span>':'')+'</div>'+
-      (mine?'<div class="cz"><button class="mini" data-minus="'+e.id+'" aria-label="Убрать одну из зоны">−</button><b>'+mine+' в зоне</b><button class="mini" data-plus="'+e.id+'" aria-label="Добавить ещё одну">+</button></div>':'')+
+      (mine?'<div class="cz"><button class="mini" data-minus="'+e.id+'" aria-label="Убрать одну отсюда">−</button><b>'+mine+' здесь</b><button class="mini" data-plus="'+e.id+'" aria-label="Добавить ещё одну">+</button></div>':'')+
       '<button class="edit" data-ee="'+e.id+'" title="Изменить позицию и количество" aria-label="Изменить '+esc(e.name)+'">✎</button></div>';
   }
   if(open)html+='</div>';
   const hl=S.halls.length>1?S.halls.map((x,i)=>'<span><i class="sl hl" style="background:'+HALLC[i%HALLC.length]+'"></i>'+esc(x.name)+'</span>').join(''):'';
-  $('eqList').innerHTML=html?'<div class="legend"><span><i class="sl fr"></i>свободна</span><span><i class="sl me"></i>в выбранной зоне</span><span><i class="sl ot"></i>в другой зоне</span>'+hl+'</div>'+html:'<p class="mut">Ничего не найдено</p>';
+  $('eqList').innerHTML=html?'<div class="legend"><span><i class="sl fr"></i>свободна</span><span><i class="sl me"></i>в выбранном месте</span><span><i class="sl ot"></i>в другом месте</span>'+hl+'</div>'+html:'<p class="mut">Ничего не найдено</p>';
   const L=$('eqList');
   L.querySelectorAll('.card').forEach(c=>{
     c.onclick=ev=>{if(ev.target.closest('button'))return;addOne(c.dataset.de)};
@@ -1081,10 +1081,10 @@ function renderEq(){
   L.querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>takeOut(b.dataset.minus,curZone));
   L.querySelectorAll('[data-ee]').forEach(b=>b.onclick=()=>editEq(b.dataset.ee));
 }
-function addOne(eid){if(!curZone){toast('Сначала выберите зону слева');return}placeUnit(eid,null,curZone)}
+function addOne(eid){if(!curZone){toast('Сначала выберите зал слева');return}placeUnit(eid,null,curZone)}
 function clickUnit(eid,n){
   const k=key(eid,n),a=S.as[k];
-  if(!curZone){toast('Сначала выберите зал и зону');return}
+  if(!curZone){toast('Сначала выберите зал');return}
   if(a&&!under(a,curZone)){toast('Занята: '+fullName(a));return}
   if(a)delete S.as[k];else S.as[k]=curZone;
   renderEq();renderTree();persist();
@@ -1093,7 +1093,7 @@ function setQty(eid,v){
   const e=S.eq.find(e=>e.id===eid);let q=Math.max(0,Math.min(999,parseInt(v)||0));
   const lost=[];for(let i=q+1;i<=e.qty;i++)if(S.as[key(eid,i)])lost.push(i);
   const apply=()=>{for(let i=q+1;i<=Math.max(e.qty,q);i++)delete S.as[key(eid,i)];e.qty=q;renderAll();persist()};
-  if(lost.length)ask('Единицы №'+lost.join(', ')+' уже расставлены. Снять их с зон?',[],apply,()=>renderEq());else apply();
+  if(lost.length)ask('Единицы №'+lost.join(', ')+' уже расставлены. Снять их?',[],apply,()=>renderEq());else apply();
 }
 function editEq(eid){
   const e=S.eq.find(e=>e.id===eid);
@@ -1133,7 +1133,7 @@ function rows(){
 }
 let resSheet=0;
 function renderRes(){
-  const sheets=[['По проектам, залам и зонам',flat(),[20,16,9,28,26,7,44,30,8]],['Сводка',summary(),[30,44,40,8,8,12,10]]];
+  const sheets=[['По проектам, залам и зонам',flat(),[20,28,9,28,7,44,30,8]],['Сводка',summary(),[30,44,40,8,8,12,10]]];
   const [nm,aoa,cw]=sheets[resSheet];
   const L=i=>String.fromCharCode(65+i);
   let t='<div class="xl"><table><colgroup><col class="rn">'+cw.map(w=>'<col style="width:'+Math.round(w*7.2)+'px">').join('')+'</colgroup><thead><tr><th class="rn"></th>'+cw.map((_,i)=>'<th>'+L(i)+'</th>').join('')+'</tr></thead><tbody>';
@@ -1145,8 +1145,8 @@ function renderRes(){
 }
 const roomOf=(z,h)=>(z&&z.room)||(h&&h.room)||'';
 function flat(){
-  const a=[['Проект','Зал','Схема (слайд)','Зона','Подзона','Слайд','Оборудование','Описание','Кол-во']];
-  for(const r of rows()){const t=r.sz||r.z;const base=[r.h.name,roomOf(r.z,r.h),(r.h.id===curHall&&zonePlanSlide(r.z))||r.h.plan||'',r.z.name,r.sz?r.sz.name:'',t.slide||''];
+  const a=[['Проект','Зал','Схема (слайд)','Зона','Слайд','Оборудование','Описание','Кол-во']];
+  for(const r of rows()){const t=r.sz||r.z;const base=[r.h.name,r.z.name,(r.h.id===curHall&&zonePlanSlide(r.z))||r.h.plan||'',r.sz?r.sz.name:'',t.slide||''];
     if(!r.items.length){if(r.sz||!kids(r.z.id).length)a.push([...base,'—','',0])}
     for(const i of r.items)a.push([...base,i.e.name,i.e.model,i.ns.length])}
   return a;
@@ -1158,9 +1158,9 @@ $('bXlsx').onclick=async()=>{
     const dl=await window.claude?.use?.('downloads');
     await loadScript(XL);
     const wb=XLSX.utils.book_new();
-    const s1=XLSX.utils.aoa_to_sheet(flat());s1['!cols']=[{wch:20},{wch:16},{wch:9},{wch:28},{wch:26},{wch:7},{wch:44},{wch:30},{wch:8}];s1['!autofilter']={ref:s1['!ref']};
+    const s1=XLSX.utils.aoa_to_sheet(flat());s1['!cols']=[{wch:20},{wch:28},{wch:9},{wch:28},{wch:7},{wch:44},{wch:30},{wch:8}];s1['!autofilter']={ref:s1['!ref']};
     const s2=XLSX.utils.aoa_to_sheet(summary());s2['!cols']=[{wch:30},{wch:44},{wch:40},{wch:8},{wch:8},{wch:12},{wch:10}];
-    XLSX.utils.book_append_sheet(wb,s1,'По проектам и зонам');XLSX.utils.book_append_sheet(wb,s2,'Сводка');
+    XLSX.utils.book_append_sheet(wb,s1,'По залам и зонам');XLSX.utils.book_append_sheet(wb,s2,'Сводка');
     const data=new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'}));
     const d=new Date();const p=n=>String(n).padStart(2,'0');
     const fn='Расстановка_оборудования_'+p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+d.getFullYear()+'.xlsx';const blob=new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
@@ -1227,7 +1227,7 @@ function renderHome(){
     t+='<div class="pcard" data-op="'+h.id+'" tabindex="0" role="button" aria-label="Открыть проект '+esc(h.name)+'">'+
       '<div class="pth">'+(thumb?'<img alt="" src="'+esc(thumb)+'">':'<span>'+esc(h.name.slice(0,1))+'</span>')+'</div>'+
       '<div class="pb"><div class="pn"><b>'+esc(h.name)+'</b><span><button class="icon" data-prn="'+h.id+'" title="Переименовать">✎</button><button class="icon" data-pdl="'+h.id+'" title="Удалить проект">✕</button></span></div>'+
-      '<div class="mut">'+st.z+' зон · '+st.s+' подзон · расставлено '+st.u+' ед.</div>'+
+      '<div class="mut">'+st.z+' залов · '+st.s+' зон · расставлено '+st.u+' ед.</div>'+
       '<div class="pfiles"><div class="mut" style="margin-bottom:4px">Файлы проекта</div>'+
       (h.pres?'<div class="pf"><i>PDF</i><span>'+esc(h.pres.name)+'</span><em>'+(h.pres.n||'')+' слайдов</em></div>':'<div class="pf mut">Презентация не загружена</div>')+
       (h.files||[]).map(f=>'<div class="pf"><i>'+esc((f.name.split('.').pop()||'').toUpperCase().slice(0,4))+'</i><span>'+esc(f.name)+'</span></div>').join('')+
@@ -1238,7 +1238,7 @@ function renderHome(){
   tab('home');
   const H=$('vHome');
   H.querySelectorAll('[data-op]').forEach(c=>{c.onclick=ev=>{if(ev.target.closest('button'))return;openProject(c.dataset.op)};c.onkeydown=ev=>{if(ev.key==='Enter')openProject(c.dataset.op)}});
-  H.querySelectorAll('[data-prn]').forEach(b=>b.onclick=()=>{const h=S.halls.find(x=>x.id===b.dataset.prn);ask('Проект',[['Название',h.name,'n'],['Зал (если всё в одном зале; у отдельных зон можно указать свой)',h.room||'','r']],v=>{if(v.n.trim())h.name=v.n.trim();h.room=(v.r||'').trim();persist();renderHome()})});
+  H.querySelectorAll('[data-prn]').forEach(b=>b.onclick=()=>{const h=S.halls.find(x=>x.id===b.dataset.prn);ask('Проект',[['Название',h.name,'n'],['Площадка (например, павильон)',h.room||'','r']],v=>{if(v.n.trim())h.name=v.n.trim();h.room=(v.r||'').trim();persist();renderHome()})});
   H.querySelectorAll('[data-pdl]').forEach(b=>b.onclick=()=>{const h=S.halls.find(x=>x.id===b.dataset.pdl),st=hallStats(h);ask('Удалить проект «'+h.name+'»'+(st.u?' и освободить '+st.u+' ед. оборудования':'')+'?',[],()=>{const zs=S.zones.filter(z=>z.hallId===h.id).map(z=>z.id);zs.forEach(id=>{if(S.zones.find(z=>z.id===id))dropZone(id)});S.halls=S.halls.filter(x=>x!==h);if(h.pres&&h.pres.key&&h.pres.key!=='plan/pres')IDB.del(h.pres.key).catch(()=>{});persist();renderHome()})});
   $('bNewProj').onclick=()=>$('fNewProj').click();
   $('bWhLoad').onclick=()=>$('fEq').click();
@@ -1418,14 +1418,14 @@ async function exportPdf(){
     const num={};let n=0;for(const it of items)if(!num[it.e.id])num[it.e.id]=++n;
     const idx=planIdxFor(z);
     await drawPlan(idx,{x:M,y,w:W-2*M,h:560},new Set(ids),num);y+=580;
-    font(16);g.fillStyle='#888';g.fillText((zonePlanSlide(z)?'':'Своей планировки у зоны в презентации нет, показан общий план. ')+'Красным — оборудование зоны в масштабе'+(S.scaleSrc&&S.scaleSrc[idx]==='grid'?' (по метровой сетке)':'')+'. Номера на плане соответствуют строкам таблицы.',M,y);y+=34;
-    table([{t:'№',w:60},{t:'Подзона',w:250},{t:'Оборудование',w:470},{t:'Характеристики',w:610},{t:'Кол-во',w:90,num:1},{t:'Габариты, м',w:154}],
+    font(16);g.fillStyle='#888';g.fillText((zonePlanSlide(z)?'':'Своей планировки у зала в презентации нет, показан общий план. ')+'Красным — оборудование зала в масштабе'+(S.scaleSrc&&S.scaleSrc[idx]==='grid'?' (по метровой сетке)':'')+'. Номера на плане соответствуют строкам таблицы.',M,y);y+=34;
+    table([{t:'№',w:60},{t:'Зона',w:250},{t:'Оборудование',w:470},{t:'Характеристики',w:610},{t:'Кол-во',w:90,num:1},{t:'Габариты, м',w:154}],
       items.map((it,i)=>{const dm=dimsOf(it.e),sz=S.zones.find(q=>q.id===it.zid);return{v:[String(num[it.e.id]),sz&&sz.parent?sz.name:'—',it.e.name,charOf(it.e),String(it.ns.length),fm(dm.w)+' × '+fm(dm.d)],band:i%2}}),z.name);
   }
   // full list
-  newPage('Список оборудования по зонам');
+  newPage('Список оборудования по залам и зонам');
   const all=[];for(const z of zones){const ids=[z.id,...kids(z.id).map(k=>k.id)];for(const id of ids){const sz=S.zones.find(q=>q.id===id);for(const it of itemsOf(id))all.push({v:[z.name,sz.parent?sz.name:'—',it.e.name,charOf(it.e),String(it.ns.length)]})}}
-  if(all.length)table([{t:'Зона',w:280},{t:'Подзона',w:250},{t:'Оборудование',w:460},{t:'Характеристики',w:554},{t:'Кол-во',w:90,num:1}],all.map((r,i)=>({...r,band:i%2})),'Список оборудования по зонам');
+  if(all.length)table([{t:'Зал',w:280},{t:'Зона',w:250},{t:'Оборудование',w:460},{t:'Характеристики',w:554},{t:'Кол-во',w:90,num:1}],all.map((r,i)=>({...r,band:i%2})),'Список оборудования по залам и зонам');
   else{font(20);g.fillStyle='#888';g.fillText('Оборудование пока не расставлено',M,y)}
   // passports: drawings and photos of complex equipment used in the project
   const used=[];const seen=new Set();for(const k in S.as){if(!inProj.has(S.as[k]))continue;const e=S.eq.find(q=>q.id===k.split('#')[0]);if(e&&!seen.has(e.id)){seen.add(e.id);const ps=passOf(e);if(ps)used.push({e,ps})}}
@@ -1495,12 +1495,12 @@ async function exportTz(){
   for(const z of tops(h.id)){
     const ids=[z.id,...kids(z.id).map(k=>k.id)];const items=[];for(const id of ids)for(const it of itemsOf(id))items.push({zid:id,...it});
     n++;body+=para(n+'. '+z.name,{st:'Heading1'});
-    const d=zoneDesc(z);if(d){body+=para('Описание зоны (по концепции)',{st:'Heading2'})+para(d,{sp:160})}
-    const ks=kids(z.id);if(ks.length)body+=para('Подзоны: '+ks.map(k=>k.name).join(', ')+'.',{sp:160});
-    body+=para('Оборудование зоны',{st:'Heading2'});
+    const d=zoneDesc(z);if(d){body+=para('Описание зала (по концепции)',{st:'Heading2'})+para(d,{sp:160})}
+    const ks=kids(z.id);if(ks.length)body+=para('Зоны: '+ks.map(k=>k.name).join(', ')+'.',{sp:160});
+    body+=para('Оборудование зала',{st:'Heading2'});
     if(!items.length){body+=para('Оборудование не выбрано.',{c:'7F7F7F'});continue}
     const agg=[];for(const it of items){const sz=S.zones.find(q=>q.id===it.zid);let a=agg.find(x=>x.e===it.e);if(!a){a={e:it.e,n:0,subs:new Set()};agg.push(a)}a.n+=it.ns.length;if(sz&&sz.parent)a.subs.add(sz.name);total[it.e.id]=(total[it.e.id]||{e:it.e,n:0});total[it.e.id].n+=it.ns.length}
-    body+=table(agg.map((a,i)=>[n+'.'+(i+1),a.e.name+(a.subs.size?' (подзона: '+[...a.subs].join(', ')+')':''),tzOf(a.e),String(a.n)]));
+    body+=table(agg.map((a,i)=>[n+'.'+(i+1),a.e.name+(a.subs.size?' (зона: '+[...a.subs].join(', ')+')':''),tzOf(a.e),String(a.n)]));
   }
   const tl=Object.values(total);
   if(tl.length){body+=para('Сводная спецификация',{st:'Heading1'})+table(tl.map((a,i)=>[String(i+1),a.e.name,tzOf(a.e),String(a.n)]))}
@@ -1536,7 +1536,7 @@ addEventListener('keydown',ev=>{if((ev.key==='Delete'||ev.key==='Backspace')&&se
 addEventListener('keydown',ev=>{if((ev.key==='ArrowLeft'||ev.key==='ArrowRight')&&planBig&&!document.querySelector('dialog[open]')&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){const b=document.querySelector('#refs [data-zv="'+(ev.key==='ArrowLeft'?-1:1)+'"]');if(b){ev.preventDefault();b.click()}}});
 addEventListener('keydown',ev=>{if(ev.key==='Escape'&&planBig&&!document.querySelector('dialog[open]')){planBig=false;renderRefs()}});
 addEventListener('dragend',()=>{document.body.classList.remove('dragging');setTimeout(()=>drag=null,0)});
-addEventListener('claude:export',e=>e.detail.setRows('#resTable',flat().slice(1).map(r=>({'Проект':r[0],'Зал':r[1],'Схема (слайд)':String(r[2]),'Зона':r[3],'Подзона':r[4],'Слайд':String(r[5]),'Оборудование':r[6],'Модель':r[7],'Кол-во':String(r[8])}))));
+addEventListener('claude:export',e=>e.detail.setRows('#resTable',flat().slice(1).map(r=>({'Проект':r[0],'Зал':r[1],'Схема (слайд)':String(r[2]),'Зона':r[3],'Слайд':String(r[4]),'Оборудование':r[5],'Модель':r[6],'Кол-во':String(r[7])}))));
 window.claude?.hot?.ready?window.claude.hot.ready(()=>boot()):boot();
 }
 </script>
