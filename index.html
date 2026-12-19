@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Расстановка оборудования по залам и зонам</title>
+<title>Склад</title>
 <meta name="claude:search" content="Рабочий инструмент для расстановки оборудования по залам и зонам экспозиции. Загружается презентация (PDF или PPTX), по слайдам создаются залы и зоны, затем кликом по свободным единицам оборудования они закрепляются за выбранным залом или зоной. Итог выводится таблицей по залам и зонам и выгружается в Excel. Похоже на планировщик экспликации или ведомость оборудования.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -229,6 +229,7 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
 .pf span{flex:1;min-width:0}
 #fdlg .fin.wide{width:min(1100px,95vw);max-height:86vh}.whtab{overflow:auto}.whtab table{border-collapse:collapse;width:100%;font-size:13px}.whtab th{position:sticky;top:0;background:var(--card);text-align:left;padding:7px 10px;font-weight:600;border-bottom:1px solid var(--line)}.whtab td{padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}.whtab td.n{text-align:right;font-variant-numeric:tabular-nums}.lnk{border:0;background:none;padding:0;min-height:0;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;text-align:left;font:inherit}
 .thm svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#saveSt{display:inline-block;vertical-align:middle;width:8px;height:8px;border-radius:50%;margin-left:6px;background:#aaa;font-size:0;overflow:hidden;color:transparent;cursor:help;opacity:1}#saveSt.ok{background:#34c759}#saveSt.bad{background:#ff3b30}#saveSt.wait{background:#aaa}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -236,8 +237,7 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
 <header>
   <div class="top">
     <div>
-      <h1>Расстановка оборудования по залам и зонам</h1>
-      <p><span class="save" id="saveSt"></span></p>
+      <h1>Склад <span class="save" id="saveSt" role="status"></span></h1>
     </div>
     <div class="acts">
       <button id="bXlsx" class="pri">Скачать Excel</button>
@@ -1624,6 +1624,11 @@ addEventListener('dragend',()=>{document.body.classList.remove('dragging');setTi
 addEventListener('claude:export',e=>e.detail.setRows('#resTable',flat().slice(1).map(r=>({'Проект':r[0],'Зал':r[1],'Схема (слайд)':String(r[2]),'Зона':r[3],'Слайд':String(r[4]),'Оборудование':r[5],'Модель':r[6],'Кол-во':String(r[7])}))));
 window.claude?.hot?.ready?window.claude.hot.ready(()=>boot()):boot();
 }
+
+(()=>{const st=document.getElementById('saveSt');if(!st)return;
+ const upd=()=>{const t=(st.textContent||'').replace(/^·\s*/,'').trim();if(st.title===t&&st.dataset.t===t)return;st.dataset.t=t;st.title=t||'';st.setAttribute('aria-label',t);
+  st.className='save '+(/нет связи|не сохранил|не удалось|недоступно|не отвечает/i.test(t)?'bad':/подключ|сохранение|загрузка|сохраняю/i.test(t)||!t?'wait':'ok')};
+ new MutationObserver(upd).observe(st,{childList:true,characterData:true,subtree:true});upd()})();
 </script>
 </body>
 </html>
