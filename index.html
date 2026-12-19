@@ -237,8 +237,6 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
       <button id="bTz">Скачать ТЗ</button>
       <button id="bCopy">Копировать таблицу</button>
       <input type="file" id="fNewProj" accept=".pdf,.pptx,application/pdf" hidden>
-      <button id="bSaveJ" class="webonly">Сохранить расстановку</button>
-      <button id="bOpenJ" class="webonly">Открыть расстановку</button><input type="file" id="fJ" accept=".json" hidden>
     </div>
   </div>
   <nav role="tablist">
@@ -1159,9 +1157,6 @@ $('bXlsx').onclick=async()=>{
 };
 
 function saveBlob(fn,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
-$('bSaveJ').onclick=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');saveBlob('Расстановка_'+p(d.getDate())+'.'+p(d.getMonth()+1)+'_'+p(d.getHours())+'-'+p(d.getMinutes())+'.json',new Blob([JSON.stringify(S)],{type:'application/json'}))};
-$('bOpenJ').onclick=()=>$('fJ').click();
-$('fJ').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.zones)||!Array.isArray(d.eq))throw 0;S=norm(d);migrateEq();mergeDups();curZone=null;persist();renderAll();toast('Расстановка открыта: '+f.name)}catch(er){toast('Это не файл расстановки')}};
 if(!window.WEB)document.querySelectorAll('.webonly').forEach(b=>b.remove());
 /* ---------- dialog ---------- */
 function ask(title,fields,ok,cancel,del){
