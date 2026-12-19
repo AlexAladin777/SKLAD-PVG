@@ -1517,7 +1517,7 @@ async function exportTz(){
   zip.file('word/document.xml',doc);zip.file('word/styles.xml',styles);
   const blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
   const fn='ТЗ_'+h.name.replace(/[^\wа-яё]+/gi,'_')+'_'+new Date().toLocaleDateString('ru-RU').replace(/\./g,'-')+'.docx';
-  try{const dl=await window.claude?.use?.('downloads');if(dl)await dl.save({filename:fn,data:blob});else saveBlob(fn,blob);toast('ТЗ готово')}catch(e){console.log(e);toast('Файл не сохранён')}
+  try{const dl=await window.claude?.use?.('downloads');if(dl)await dl.save({filename:fn,data:blob});else saveBlob(fn,blob);toast('ТЗ скачано: '+fn)}catch(e){console.log(e);toast('Файл не сохранён')}
 }
 function tab(m){$('tHome').setAttribute('aria-selected',m==='home');$('vHome').hidden=m!=='home';document.body.classList.toggle('home',m==='home');if(m==='home'){$('vPlan').hidden=true;$('vRes').hidden=true;$('tPlan').setAttribute('aria-selected',false);$('tRes').setAttribute('aria-selected',false);document.body.classList.remove('work','setup');return}$('tPlan').setAttribute('aria-selected',m==='work');$('tSet').setAttribute('aria-selected',m==='setup');$('tRes').setAttribute('aria-selected',m==='res');$('vPlan').hidden=m==='res';$('vRes').hidden=m!=='res';document.body.classList.toggle('work',m==='work');document.body.classList.toggle('setup',m==='setup');if(m==='res')renderRes();else renderTree()}
 $('tPlan').onclick=()=>{if(!curHall&&S.halls[0])openProject(S.halls[0].id);else tab('work')};$('tSet').onclick=()=>tab('setup');$('tRes').onclick=()=>tab('res');
