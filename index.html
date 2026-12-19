@@ -883,9 +883,9 @@ function renderTree(){
   t.querySelectorAll('[data-mv]').forEach(li=>li.ondragstart=ev=>{ev.stopPropagation();const[zid,eid]=li.dataset.mv.split('|');drag={e:eid,from:zid};document.body.classList.add('dragging')});
   t.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const[zid,eid]=b.dataset.rm.split('|');const e=S.eq.find(x=>x.id===eid);for(let i=e.qty;i>=1;i--)if(S.as[key(eid,i)]===zid){delete S.as[key(eid,i)];break}renderTree();renderEq();persist()});
   t.querySelectorAll('[data-az]').forEach(b=>b.onclick=()=>{const p=S.zones.find(z=>z.id===b.dataset.az);ask('Новая подзона в «'+p.name+'»',[['Название','','n']],v=>{const n=v.n.trim();if(!n)return;const k={id:'z'+uid(),hallId:p.hallId,parent:p.id,name:n,slide:null};S.zones.splice(S.zones.indexOf(p)+1+kids(p.id).length,0,k);curZone=k.id;renderAll();persist()})});
-  t.querySelectorAll('[data-rz]').forEach(b=>b.onclick=()=>{const z=S.zones.find(z=>z.id===b.dataset.rz);ask(z.parent?'Подзона':'Зона',[['Название',z.name,'n'],...(z.parent?[]:[['Зал',z.hallId,'h','hall']]),['Слайд с фото (номер)',z.slide||'','s']],v=>{if(v.n.trim())z.name=v.n.trim();if(v.h){z.hallId=v.h;kids(z.id).forEach(k=>k.hallId=v.h)}z.slide=parseInt(v.s)||null;renderAll();persist()})});
+  t.querySelectorAll('[data-rz]').forEach(b=>b.onclick=()=>{const z=S.zones.find(z=>z.id===b.dataset.rz);ask(z.parent?'Подзона':'Зона',[['Название',z.name,'n'],...(z.parent?[]:[['Проект',z.hallId,'h','hall'],['Зал (пусто — как у проекта)',z.room||'','r']]),['Слайд с фото (номер)',z.slide||'','s']],v=>{if(v.n.trim())z.name=v.n.trim();if(!z.parent)z.room=(v.r||'').trim();if(v.h){z.hallId=v.h;kids(z.id).forEach(k=>k.hallId=v.h)}z.slide=parseInt(v.s)||null;renderAll();persist()})});
   t.querySelectorAll('[data-dz]').forEach(b=>b.onclick=()=>{const z=S.zones.find(z=>z.id===b.dataset.dz);const n=zoneCount(z.id),k=kids(z.id).length;ask('Удалить '+(z.parent?'подзону':'зону')+' «'+z.name+'»'+(k?' и её подзоны ('+k+')':'')+'?'+(n?' Освободится единиц: '+n+'.':''),[],()=>{dropZone(z.id);renderAll();persist()})});
-  t.querySelectorAll('[data-rh]').forEach(b=>b.onclick=()=>{const h=S.halls.find(h=>h.id===b.dataset.rh);ask('Зал',[['Название',h.name,'n'],['Слайд со схемой зала (номер)',h.plan||'','p']],v=>{if(v.n.trim())h.name=v.n.trim();h.plan=parseInt(v.p)||null;renderAll();persist()})});
+  t.querySelectorAll('[data-rh]').forEach(b=>b.onclick=()=>{const h=S.halls.find(h=>h.id===b.dataset.rh);ask('Проект',[['Название',h.name,'n'],['Зал (если всё в одном зале)',h.room||'','r'],['Слайд с общим планом (номер)',h.plan||'','p']],v=>{if(v.n.trim())h.name=v.n.trim();h.room=(v.r||'').trim();h.plan=parseInt(v.p)||null;renderAll();persist()})});
   t.querySelectorAll('[data-dh]').forEach(b=>b.onclick=()=>{const h=S.halls.find(h=>h.id===b.dataset.dh);const zs=tops(h.id);ask('Удалить зал «'+h.name+'»'+(zs.length?' и его зоны ('+zs.length+')':'')+'?',[],()=>{zs.forEach(z=>dropZone(z.id));S.halls=S.halls.filter(x=>x!==h);if(!S.halls.length)S.halls.push({id:'h'+uid(),name:'Зал 1'});renderAll();persist()})});
 }
 let drag=null;
@@ -1089,7 +1089,7 @@ function rows(){
 }
 let resSheet=0;
 function renderRes(){
-  const sheets=[['По залам и зонам',flat(),[22,10,28,26,8,44,30,8]],['Сводка',summary(),[30,44,40,8,8,12,10]]];
+  const sheets=[['По проектам, залам и зонам',flat(),[20,16,9,28,26,7,44,30,8]],['Сводка',summary(),[30,44,40,8,8,12,10]]];
   const [nm,aoa,cw]=sheets[resSheet];
   const L=i=>String.fromCharCode(65+i);
   let t='<div class="xl"><table><colgroup><col class="rn">'+cw.map(w=>'<col style="width:'+Math.round(w*7.2)+'px">').join('')+'</colgroup><thead><tr><th class="rn"></th>'+cw.map((_,i)=>'<th>'+L(i)+'</th>').join('')+'</tr></thead><tbody>';
@@ -1099,9 +1099,10 @@ function renderRes(){
   $('resTable').querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{resSheet=+b.dataset.sh;renderRes()});
   $('sumTable').innerHTML='';
 }
+const roomOf=(z,h)=>(z&&z.room)||(h&&h.room)||'';
 function flat(){
-  const a=[['Зал','Схема зала (слайд)','Зона','Подзона','Слайд','Оборудование','Описание','Кол-во']];
-  for(const r of rows()){const t=r.sz||r.z;const base=[r.h.name,r.h.plan||'',r.z.name,r.sz?r.sz.name:'',t.slide||''];
+  const a=[['Проект','Зал','Схема (слайд)','Зона','Подзона','Слайд','Оборудование','Описание','Кол-во']];
+  for(const r of rows()){const t=r.sz||r.z;const base=[r.h.name,roomOf(r.z,r.h),(r.h.id===curHall&&zonePlanSlide(r.z))||r.h.plan||'',r.z.name,r.sz?r.sz.name:'',t.slide||''];
     if(!r.items.length){if(r.sz||!kids(r.z.id).length)a.push([...base,'—','',0])}
     for(const i of r.items)a.push([...base,i.e.name,i.e.model,i.ns.length])}
   return a;
@@ -1113,9 +1114,9 @@ $('bXlsx').onclick=async()=>{
     const dl=await window.claude?.use?.('downloads');
     await loadScript(XL);
     const wb=XLSX.utils.book_new();
-    const s1=XLSX.utils.aoa_to_sheet(flat());s1['!cols']=[{wch:22},{wch:10},{wch:28},{wch:26},{wch:8},{wch:44},{wch:30},{wch:8},{wch:20}];s1['!autofilter']={ref:s1['!ref']};
+    const s1=XLSX.utils.aoa_to_sheet(flat());s1['!cols']=[{wch:20},{wch:16},{wch:9},{wch:28},{wch:26},{wch:7},{wch:44},{wch:30},{wch:8}];s1['!autofilter']={ref:s1['!ref']};
     const s2=XLSX.utils.aoa_to_sheet(summary());s2['!cols']=[{wch:30},{wch:44},{wch:40},{wch:8},{wch:8},{wch:12},{wch:10}];
-    XLSX.utils.book_append_sheet(wb,s1,'По залам и зонам');XLSX.utils.book_append_sheet(wb,s2,'Сводка');
+    XLSX.utils.book_append_sheet(wb,s1,'По проектам и зонам');XLSX.utils.book_append_sheet(wb,s2,'Сводка');
     const data=new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'}));
     const d=new Date();const p=n=>String(n).padStart(2,'0');
     const fn='Расстановка_оборудования_'+p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+d.getFullYear()+'.xlsx';const blob=new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
@@ -1144,6 +1145,7 @@ let curHall=null;const slideCache={};
 function migrateProjects(){
   let ch=false;
   if(S.pres&&S.halls.length&&!S.halls.some(h=>h.pres)){const h=S.halls.find(h=>S.zones.some(z=>z.hallId===h.id))||S.halls[0];h.pres={name:S.pres.name,n:S.pres.n||slides.length,kind:S.pres.kind||'pdf',key:'plan/pres',stored:!!S.pres.stored};ch=true}
+  for(const h of S.halls)if(h.room===undefined){h.room=/золот/i.test(h.name)?'Пав. 7, зал 5':'';ch=true}
   if(!S.whFile&&(S.eqVer||0)>=2){S.whFile={name:'Склад_Тарный_Хор_ДДВ_ВДК.xlsx'};ch=true}
   return ch;
 }
@@ -1195,7 +1197,7 @@ function renderHome(){
   tab('home');
   const H=$('vHome');
   H.querySelectorAll('[data-op]').forEach(c=>{c.onclick=ev=>{if(ev.target.closest('button'))return;openProject(c.dataset.op)};c.onkeydown=ev=>{if(ev.key==='Enter')openProject(c.dataset.op)}});
-  H.querySelectorAll('[data-prn]').forEach(b=>b.onclick=()=>{const h=S.halls.find(x=>x.id===b.dataset.prn);ask('Название проекта',[['Название',h.name,'n']],v=>{if(v.n.trim()){h.name=v.n.trim();persist();renderHome()}})});
+  H.querySelectorAll('[data-prn]').forEach(b=>b.onclick=()=>{const h=S.halls.find(x=>x.id===b.dataset.prn);ask('Проект',[['Название',h.name,'n'],['Зал (если всё в одном зале; у отдельных зон можно указать свой)',h.room||'','r']],v=>{if(v.n.trim())h.name=v.n.trim();h.room=(v.r||'').trim();persist();renderHome()})});
   H.querySelectorAll('[data-pdl]').forEach(b=>b.onclick=()=>{const h=S.halls.find(x=>x.id===b.dataset.pdl),st=hallStats(h);ask('Удалить проект «'+h.name+'»'+(st.u?' и освободить '+st.u+' ед. оборудования':'')+'?',[],()=>{const zs=S.zones.filter(z=>z.hallId===h.id).map(z=>z.id);zs.forEach(id=>{if(S.zones.find(z=>z.id===id))dropZone(id)});S.halls=S.halls.filter(x=>x!==h);if(h.pres&&h.pres.key&&h.pres.key!=='plan/pres')IDB.del(h.pres.key).catch(()=>{});persist();renderHome()})});
   $('bNewProj').onclick=()=>$('fNewProj').click();
   $('bWhLoad').onclick=()=>$('fEq').click();
@@ -1493,7 +1495,7 @@ addEventListener('keydown',ev=>{if((ev.key==='Delete'||ev.key==='Backspace')&&se
 addEventListener('keydown',ev=>{if((ev.key==='ArrowLeft'||ev.key==='ArrowRight')&&planBig&&!document.querySelector('dialog[open]')&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){const b=document.querySelector('#refs [data-zv="'+(ev.key==='ArrowLeft'?-1:1)+'"]');if(b){ev.preventDefault();b.click()}}});
 addEventListener('keydown',ev=>{if(ev.key==='Escape'&&planBig&&!document.querySelector('dialog[open]')){planBig=false;renderRefs()}});
 addEventListener('dragend',()=>{document.body.classList.remove('dragging');setTimeout(()=>drag=null,0)});
-addEventListener('claude:export',e=>e.detail.setRows('#resTable',flat().slice(1).map(r=>({'Зал':r[0],'Схема зала (слайд)':String(r[1]),'Зона':r[2],'Подзона':r[3],'Слайд':String(r[4]),'Оборудование':r[5],'Модель':r[6],'Кол-во':String(r[7])}))));
+addEventListener('claude:export',e=>e.detail.setRows('#resTable',flat().slice(1).map(r=>({'Проект':r[0],'Зал':r[1],'Схема (слайд)':String(r[2]),'Зона':r[3],'Подзона':r[4],'Слайд':String(r[5]),'Оборудование':r[6],'Модель':r[7],'Кол-во':String(r[8])}))));
 window.claude?.hot?.ready?window.claude.hot.ready(()=>boot()):boot();
 }
 </script>
