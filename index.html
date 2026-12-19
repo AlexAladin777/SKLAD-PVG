@@ -279,7 +279,7 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
   </div>
 
   <div class="panel eq">
-    <h2>Оборудование <span style="display:flex;gap:6px;flex-wrap:wrap"><button id="bEqFile" title="Excel или CSV: столбцы «Наименование» и «Кол-во»">Загрузить таблицу с количеством</button><input type="file" id="fEq" accept=".xlsx,.xls,.csv" hidden><button id="bAddEq">+ позиция</button></span></h2>
+    <h2>Оборудование</h2><input type="file" id="fEq" accept=".xlsx,.xls,.csv" hidden>
     <p id="cur" class="cur"></p>
     <div class="eqf"><input id="eqSearch" placeholder="Поиск по оборудованию"><select id="eqGroup" aria-label="Откуда"><option value="">Все склады и проекты</option></select></div>
     <div id="eqList"></div>
@@ -1111,7 +1111,7 @@ function editEq(eid){
   const e=S.eq.find(e=>e.id===eid);
   ask('Позиция оборудования',[['Наименование',e.name,'n'],['Описание / модель',e.model,'m'],['Количество, шт.',String(e.qty),'q'],['Габариты на плане, м (ширина × глубина)',e.w>0?(String(e.w)+' × '+String(e.d)).replace(/\./g,','):'','g']],v=>{if(v.n.trim())e.name=v.n.trim();e.model=v.m.trim();{const g=String(v.g||'').replace(/,/g,'.').match(/([\d.]+)\s*[×xх*]\s*([\d.]+)/i);if(g){e.w=+g[1];e.d=+g[2]}else if(!String(v.g||'').trim()){delete e.w;delete e.d}}renderAll();persist();if(String(e.qty)!==v.q.trim())setQty(eid,v.q)},null,()=>{ask('Удалить «'+e.name+'»'+(used(e)?' и убрать '+used(e)+' шт. из зон':'')+'?',[],()=>{for(let i=1;i<=e.qty;i++)delete S.as[key(eid,i)];S.eq=S.eq.filter(x=>x!==e);renderAll();persist()})});
 }
-$('bAddEq').onclick=()=>ask('Новая позиция',[['Наименование','','n'],['Модель / примечание','','m'],['Количество','1','q']],v=>{const n=v.n.trim();if(!n)return;S.eq.push({id:'e'+uid(),name:n,model:v.m.trim(),qty:Math.max(0,parseInt(v.q)||0)});renderAll();persist()});
+const addEqDlg=()=>ask('Новая позиция',[['Наименование','','n'],['Модель / примечание','','m'],['Количество','1','q']],v=>{const n=v.n.trim();if(!n)return;S.eq.push({id:'e'+uid(),name:n,model:v.m.trim(),qty:Math.max(0,parseInt(v.q)||0)});persist();if(curHall)renderAll();else renderHome();toast('Позиция «'+n+'» добавлена на склад')});
 $('eqSearch').oninput=renderEq;$('eqGroup').onchange=renderEq;
 
 async function importEq(f){
@@ -1245,7 +1245,7 @@ function renderHome(){
       (h.files||[]).map(f=>'<div class="pf"><i>'+esc((f.name.split('.').pop()||'').toUpperCase().slice(0,4))+'</i><span>'+esc(f.name)+'</span></div>').join('')+
       '</div></div></div>';
   }
-  t+='</div><div class="whbox"><div><b>Склад</b> <span class="mut">· общий для всех проектов</span></div><div class="pf"><i>XLSX</i><span>'+esc(wh?wh.name:'Таблица склада не загружена')+'</span><em>'+nEq+' позиций · '+tot+' ед.</em></div><div class="hbtns"><button id="bWhLoad">Загрузить новую таблицу склада</button><button id="bPassUpd">Обновить паспорта</button></div><div class="mut" id="passSt">'+(S.passChecked?'Паспорта проверены '+new Date(S.passChecked).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Паспорта берутся из папки «Паспорта» на Яндекс Диске')+'</div><div id="passList"></div></div></div>';
+  t+='</div><div class="whbox"><div><b>Склад</b> <span class="mut">· общий для всех проектов</span></div><div class="pf"><i>XLSX</i><span>'+esc(wh?wh.name:'Таблица склада не загружена')+'</span><em>'+nEq+' позиций · '+tot+' ед.</em></div><div class="hbtns"><button id="bWhLoad" title="Excel или CSV: столбцы «Наименование» и «Кол-во»">Загрузить новую таблицу склада</button><button id="bAddEq">+ позиция</button><button id="bPassUpd">Обновить паспорта</button></div><div class="mut" id="passSt">'+(S.passChecked?'Паспорта проверены '+new Date(S.passChecked).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Паспорта берутся из папки «Паспорта» на Яндекс Диске')+'</div><div id="passList"></div></div></div>';
   $('vHome').innerHTML=t;
   tab('home');
   const H=$('vHome');
@@ -1255,6 +1255,7 @@ function renderHome(){
   H.querySelectorAll('[data-thm]').forEach(b=>b.onclick=()=>{localStorage.setItem('eq-theme',b.dataset.thm);applyTheme();renderHome()});
   $('bNewProj').onclick=()=>$('fNewProj').click();
   $('bWhLoad').onclick=()=>$('fEq').click();
+  $('bAddEq').onclick=()=>addEqDlg();
   $('bPassUpd').onclick=async()=>{const b=$('bPassUpd');b.disabled=true;try{await updatePassports()}finally{b.disabled=false}};
   renderPassList();loadPassImgs().then(renderPassList);
   // warm thumbnails
@@ -1588,7 +1589,6 @@ function tab(m){$('tHome').setAttribute('aria-selected',m==='home');$('vHome').h
 $('tPlan').onclick=()=>{if(!curHall&&S.halls[0])openProject(S.halls[0].id);else tab('work')};$('tSet').onclick=()=>tab('setup');$('tRes').onclick=()=>tab('res');
 $('fNewProj').onchange=e=>{newProjectFile(e.target.files[0]);e.target.value=''};$('tHome').onclick=()=>renderHome();$('bTz').onclick=()=>exportTz().catch(e=>{console.log(e);toast('ТЗ не получилось')});$('bPdf').onclick=()=>exportPdf().catch(e=>{console.log(e);toast('PDF не получился')});
 $('fPres').onchange=e=>{handlePresFile(e.target.files[0]);e.target.value=''};
-$('bEqFile').onclick=()=>$('fEq').click();
 $('fEq').onchange=e=>{importEq(e.target.files[0]);e.target.value=''};
 
 function renderAll(){renderPres();renderFound();renderTree();renderEq();if(!$('vRes').hidden)renderRes()}
