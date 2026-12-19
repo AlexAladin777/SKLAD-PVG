@@ -219,6 +219,8 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
 #refs.big .vhead.drag{cursor:move;padding-right:40px;user-select:none}.bigx{position:absolute;top:10px;right:10px;width:30px;height:30px;padding:0;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:15px;line-height:1;z-index:3}.bigx:hover{background:#111;color:#fff}#refs.big button.viewer{cursor:default;opacity:1}#refs.big .ptools{right:6px}
 .bigbar{display:flex;align-items:center;gap:8px;margin:-12px -12px 8px;padding:8px 10px 8px 14px;border-bottom:1px solid var(--line);cursor:move;user-select:none;touch-action:none}.bigbar span{color:#aaa}.bigbar b{font-weight:600;font-size:14px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bigbar .bigx{position:static;cursor:pointer}
 .bigwrap{position:relative}.bigarr{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.9);font-size:30px;line-height:1;padding:0}.bigarr.l{left:10px}.bigarr.r{right:10px}.bigarr:hover{background:#111;color:#fff}
+.eqi{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:6px;opacity:.75}.cn .eqi{width:15px;height:15px;vertical-align:-3px}
+.phi .eqi{width:56px;height:56px;margin:0;opacity:.28;stroke-width:1.2}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -850,7 +852,7 @@ function zrow(z,sub,work){
 }
 function zitems(zid){
   const it=itemsOf(zid);if(!it.length)return '';
-  return '<ul class="zi">'+it.map(i=>'<li draggable="true" data-mv="'+zid+'|'+i.e.id+'" title="Перетащите на другую зону, чтобы перенести"><span>'+esc(i.e.name)+(i.ns.length>1?' <span class="mut">× '+i.ns.length+'</span>':'')+'</span><button class="icon" data-rm="'+zid+'|'+i.e.id+'" title="Убрать одну" aria-label="Убрать '+esc(i.e.name)+'">✕</button></li>').join('')+'</ul>';
+  return '<ul class="zi">'+it.map(i=>'<li draggable="true" data-mv="'+zid+'|'+i.e.id+'" title="Перетащите на другую зону, чтобы перенести"><span>'+eqIcon(i.e)+esc(i.e.name)+(i.ns.length>1?' <span class="mut">× '+i.ns.length+'</span>':'')+'</span><button class="icon" data-rm="'+zid+'|'+i.e.id+'" title="Убрать одну" aria-label="Убрать '+esc(i.e.name)+'">✕</button></li>').join('')+'</ul>';
 }
 function renderTree(){
   const work=document.body.classList.contains('work');
@@ -955,6 +957,38 @@ function inZone(eid,zid){const e=S.eq.find(x=>x.id===eid);let n=0;if(e)for(let i
 function takeOut(eid,zid){const e=S.eq.find(x=>x.id===eid);if(!e)return;for(let i=e.qty;i>=1;i--)if(S.as[key(eid,i)]===zid){delete S.as[key(eid,i)];break}renderTree();renderEq();persist()}
 const imgOf=e=>{if(e.img)return e.img;for(const k in (S.pass||{}))if((S.pass[k].eqIds||[]).includes(e.id)&&PIMG[k+':photo'])return PIMG[k+':photo'];return IMGN[e.name]||null};
 /* equipment categories for the board (by name; checked in this order) */
+/* mini monochrome icons by equipment type */
+const ICP={
+ tv:'<rect x="2" y="4" width="20" height="13" rx="1"/><path d="M8 21h8M12 17v4"/>',
+ mon:'<rect x="3" y="3" width="18" height="12" rx="1"/><path d="M12 15v4M7 21h10"/>',
+ touch:'<rect x="3" y="3" width="18" height="13" rx="1"/><path d="M11 20v-6.5a1.5 1.5 0 0 1 3 0V17l2.5.6a1.5 1.5 0 0 1 1.1 1.7L17.2 22"/>',
+ frame:'<rect x="3" y="3" width="18" height="18" rx="1"/><rect x="7" y="7" width="10" height="10" stroke-dasharray="2 2"/>',
+ proj:'<rect x="2" y="8" width="20" height="9" rx="2"/><circle cx="16" cy="12.5" r="2.5"/><path d="M5 12h4M6 17v2M18 17v2"/>',
+ holo:'<path d="M8 3h8M9 3v3M15 3v3"/><rect x="6" y="6" width="12" height="13" rx="6"/><path d="M12 9l2 3-2 3-2-3z"/><path d="M5 21h14"/>',
+ cube:'<path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/>',
+ col:'<path d="M12 3l7 18H5z"/><path d="M8.5 12h7"/>',
+ liana:'<path d="M6 2v20M12 2c0 6 4 8 0 12s0 6 0 8M18 2v20"/>',
+ floor:'<path d="M2 17l5-6h10l5 6z"/><circle cx="12" cy="14" r="1.5"/><path d="M12 4v4M9 6l3 2 3-2"/>',
+ robot:'<path d="M4 21h8M8 21v-4l6-6M14 11l4-4M18 7l2 2M18 7l-1-3"/><circle cx="8" cy="17" r="1"/><circle cx="14" cy="11" r="1.4"/>',
+ plat:'<ellipse cx="12" cy="10" rx="9" ry="3.5"/><path d="M3 10v3c0 2 4 3.5 9 3.5s9-1.5 9-3.5v-3"/><path d="M16 4.5a5 5 0 0 1 2 1.5l-.3-1.8"/>',
+ flip:'<rect x="2" y="5" width="9" height="14" rx="1"/><rect x="13" y="5" width="9" height="14" rx="1"/><path d="M2 12h9M13 12h9"/>',
+ smoke:'<rect x="3" y="12" width="12" height="8" rx="1"/><path d="M15 15h3M19 9c1.5 0 2.5-1 2.5-2.5S20 4 18.5 4.5C18 3 16 2.5 15 3.5"/>',
+ pc:'<rect x="6" y="2" width="12" height="20" rx="1.5"/><path d="M9 6h6M9 9h6"/><circle cx="12" cy="17" r="1.3"/>',
+ laptop:'<rect x="4" y="4" width="16" height="11" rx="1"/><path d="M2 19h20l-2-4H4z"/>',
+ tab:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/>',
+ vr:'<path d="M3 9h18v7h-6l-3-3-3 3H3z"/><path d="M7 9V6h10v3"/>',
+ spk:'<rect x="6" y="2" width="12" height="20" rx="1.5"/><circle cx="12" cy="15" r="3.5"/><circle cx="12" cy="7" r="1.5"/>',
+ bar:'<rect x="2" y="9" width="20" height="6" rx="3"/><path d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01"/>',
+ mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>',
+ cam:'<circle cx="12" cy="10" r="6"/><circle cx="12" cy="10" r="2"/><path d="M8 20h8M12 16v4"/>',
+ net:'<rect x="3" y="13" width="18" height="7" rx="1"/><path d="M7 16.5h.01M11 16.5h.01M8 13l-2-7M16 13l2-7"/>',
+ mount:'<path d="M4 3v18M4 7h8l4 4h4M4 15h8l4-4"/>',
+ crane:'<path d="M3 21V5h18v16M3 5l6 4M21 5l-6 4M12 5v9"/><rect x="10" y="14" width="4" height="3"/>',
+ led:'<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M7 9h.01M12 9h.01M17 9h.01M7 15h.01M12 15h.01M17 15h.01"/>',
+ box:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'
+};
+const ICR=[['crane',/кран|штабел|стел|конвейер/i],['robot',/роборук|робот/i],['smoke',/дым/i],['flip',/табло|перекидн/i],['plat',/платформ/i],['floor',/напольн|кочк/i],['holo',/колб|голограф/i],['cube',/cube|куб/i],['col',/колонн/i],['liana',/лиан|шланг/i],['frame',/рамк/i],['proj',/проектор|пректор|epson|barco|hisense/i],['laptop',/ноутбук/i],['tab',/планшет|pad\b|pad |tab |mediapad|tb-x|xiaoxin/i],['vr',/\bvr\b|meta quest|leap motion/i],['pc',/^пк|пк |ardor|jupiter|msi mag|компьютер|видеокарт/i],['bar',/саундбар/i],['mic',/микрофон/i],['spk',/колонк|акустик|аудио|edifier/i],['cam',/камер|webcam|brio/i],['net',/роутер|wifi|коммутатор|свитч/i],['mount',/креплен|кронштейн/i],['touch',/сенсорн|touch|тач/i],['tv',/телевизор|\bTV\b|^\d+"/i],['mon',/монитор|дисплей/i],['led',/led|светодиод/i]];
+function eqIcon(e){let k='box';for(const [n,r] of ICR)if(r.test(e.name)){k=n;break}if(k==='box'&&/Телевизоры/.test(e.group||''))k='tv';return '<svg class="eqi" viewBox="0 0 24 24" aria-hidden="true">'+ICP[k]+'</svg>'}
 const CATS=[['Сеть, крепления, периферия',/роутер|wifi|мфу|креплен/i],['Телевизоры',/телевизор|\bTV\b|^\d+"\s*(dexp|philips|lg|sony|sumsung|samsung|xiaomi)/i],['Сенсорные рамки',/рамк/i],['Интерактив и спецэффекты',/напольн|роборук|платформ|табло|дым/i],['Сенсорные экраны',/сенсорн|touch/i],['Мониторы и дисплеи',/монитор|дисплей/i],['Проекторы',/проектор|пректор|epson|barco|hisense/i],['Ноутбуки',/ноутбук/i],['Планшеты',/планшет|pad\b|pad |tab |mediapad|tb-x|xiaoxin/i],['VR и трекинг',/\bvr\b|leap motion|контроллер движ/i],['Компьютеры',/^пк|пк |ardor|jupiter|msi mag|компьютер|видеокарт/i],['Звук',/колонк|саундбар|микрофон|аудио/i],['Камеры',/камер|webcam|brio/i],['LED и голография',/колб|cube|куб|колонн|лиан|led.модул|шланг/i],['Такелаж и склад',/кран|штабел|стел|конвейер/i]];
 function catOf(e){const t=e.name+' '+(e.group||'');for(const [c,r] of CATS)if(r.test(e.name)||(c==='Телевизоры'&&/Телевизоры/.test(e.group||'')))return c;return 'Прочее'}
 const CAT_ORDER=['Телевизоры','Мониторы и дисплеи','Сенсорные экраны','Сенсорные рамки','Проекторы','LED и голография','Интерактив и спецэффекты','Компьютеры','Ноутбуки','Планшеты','VR и трекинг','Звук','Камеры','Сеть, крепления, периферия','Такелаж и склад','Прочее'];
@@ -1018,8 +1052,8 @@ function renderEq(){
     if(g!==lastG){if(open)html+='</div>';html+='<div class="eqg">'+esc(g)+' <span>'+cnt[g]+'</span></div><div class="cards">';open=true;lastG=g}
     const u=used(e),free=e.qty-u,mine=z?inZone(e.id,z.id):0,im=imgOf(e);
     html+='<div class="card'+(free?'':' out')+(mine?' has':'')+'" draggable="true" data-de="'+e.id+'" title="'+esc(e.name+(e.model?'\n'+e.model:''))+'">'+
-      '<div class="ph'+(im?' im':'')+'">'+(sp?'<b class="spec">'+esc(sp.l)+'</b>':'')+(im?'<img alt="" loading="lazy" src="'+esc(im)+'">':'<span>'+esc((e.name.match(/[A-Za-zА-Яа-яЁё]+/)||[''])[0])+'</span>')+'</div>'+
-      '<div class="cn">'+esc(e.name)+'</div>'+
+      '<div class="ph'+(im?' im':'')+'">'+(sp?'<b class="spec">'+esc(sp.l)+'</b>':'')+(im?'<img alt="" loading="lazy" src="'+esc(im)+'">':'<span class="phi">'+eqIcon(e)+'</span>')+'</div>'+
+      '<div class="cn">'+eqIcon(e)+esc(e.name)+'</div>'+
       slotsHtml(e)+'<div class="cf"><span>'+(free?'свободно '+free+' из '+e.qty:'все '+e.qty+' расставлены')+'</span><span class="src">'+esc(srcOf(e.group))+'</span>'+(e.pass?'<span class="pass">паспорт</span>':'')+'</div>'+
       (mine?'<div class="cz"><button class="mini" data-minus="'+e.id+'" aria-label="Убрать одну из зоны">−</button><b>'+mine+' в зоне</b><button class="mini" data-plus="'+e.id+'" aria-label="Добавить ещё одну">+</button></div>':'')+
       '<button class="edit" data-ee="'+e.id+'" title="Изменить позицию и количество" aria-label="Изменить '+esc(e.name)+'">✎</button></div>';
