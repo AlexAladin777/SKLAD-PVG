@@ -231,6 +231,7 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
 .thm svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #saveSt{display:inline-block;vertical-align:middle;width:8px;height:8px;border-radius:50%;margin-left:6px;background:#aaa;font-size:0;overflow:hidden;color:transparent;cursor:help;opacity:1}#saveSt.ok{background:#34c759}#saveSt.bad{background:#ff3b30}#saveSt.wait{background:#aaa}
 </style>
+<script>window.BUILD='1797721940';if(location.protocol.startsWith('http'))fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==window.BUILD&&sessionStorage.getItem('vr')!==v){sessionStorage.setItem('vr',v);location.replace(location.pathname+'?v='+v)}}).catch(()=>{});</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -1499,7 +1500,15 @@ async function exportPdf(){
   try{const dl=await window.claude?.use?.('downloads');if(dl)await dl.save({filename:fn,data:blob});else saveBlob(fn,blob);toast('PDF готов: '+pages.length+' стр.')}catch(e){console.log(e);toast('PDF не сохранён')}
 }
 /* ---------- ТЗ (Word): zone descriptions from the presentation + equipment requirements ---------- */
-function tzOf(e){
+function tzFix(s,e){
+  const t=((e&&e.name)||'')+' '+((e&&e.model)||'');
+  const lm=t.match(/(\d[\d\s]{2,6})\s*(?:lm|лм|люмен)/i);if(lm)s=s.replace(/яркость не менее _+ лм/gi,'яркость не менее '+lm[1].replace(/\s/g,'')+' лм');
+  const kg=t.match(/(\d{3,5})\s*кг/i);if(kg)s=s.replace(/не менее _+ кг/gi,'не менее '+kg[1]+' кг');
+  /* rule: everything «не менее»; except pixel pitch and response time, where smaller is better */
+  return s.replace(/(шаг(?:ом)? пикселя|время отклика)\s+не более/gi,'$1 \u0000').replace(/не более/g,'не менее').replace(/\u0000/g,'не более');
+}
+function tzOf(e){return tzFix(tzOf0(e),e)}
+function tzOf0(e){
   const ps=passOf(e);if(ps&&ps.tz)return ps.tz;
   const t=(e.name+' '+(e.model||'')).replace(/\n/g,' '),lt=t.toLowerCase(),sp=specOf(e),out=[];
   const STOPW=/^(без|для|с|со|на|под|и|в|из|от|по)$/i;const w=(e.name.match(/[А-ЯЁа-яё][а-яё-]+/g)||[]).filter(x=>!STOPW.test(x));
