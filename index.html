@@ -1528,15 +1528,14 @@ async function exportTz(){
   Z.forEach((z,i)=>body+=para((i+1)+') Зону «'+z.name+'»'+(i===Z.length-1?'.':';'),{ind:567,sp:40}));
   body+=para('Требования к оснащению тематических зон Экспозиции оборудованием:',{b:1,sp:200});
   Z.forEach((z,zi)=>{const N=zi+1;let s=1;
+    if(![z,...kids(z.id)].some(q=>agg(q.id).length))return;
     body+=para(N+'. Зона «'+z.name+'».',{st:'Heading1'});
-    for(const k of kids(z.id)){const its=agg(k.id);addT(its);const sd=subDesc(k);
+    for(const k of kids(z.id)){const its=agg(k.id);if(!its.length)continue;addT(its);const sd=subDesc(k);
       body+=num(N+'.'+(s)+'.','Аттракцион «'+k.name+'»'+(its.length?' оборудуется следующими элементами:':'.'),0,{b:1});
-      if(!its.length)body+=para('Оборудование в программе пока не расставлено.',{c:'C00000',i:1,ind:1134});
       itemLines(its).forEach((l,i)=>body+=num(N+'.'+s+'.'+(i+1)+'.',l.t,1,{hl:l.hl}));s++}
     const own=agg(z.id);addT(own);
     if(own.length){body+=num(N+'.'+s+'.',kids(z.id).length?'Также зона оборудуется следующими элементами:':'Зона оборудуется следующими элементами:',0,{b:1});
       itemLines(own).forEach((l,i)=>body+=num(N+'.'+s+'.'+(i+1)+'.',l.t.replace('Аппаратное управление аттракциона','Аппаратное управление зоной').replace('управление аттракционом','управление зоной'),1,{hl:l.hl}));s++}
-    else if(!kids(z.id).length)body+=para('Оборудование в программе пока не расставлено.',{c:'C00000',i:1,ind:567});
   });
   const tl=Object.values(total);
   if(tl.length)body+=para('Приложение. Сводная спецификация оборудования',{st:'Heading1'})+table(tl.map((a,i)=>[String(i+1),a.e.name,tzOf(a.e),String(a.n)]));
