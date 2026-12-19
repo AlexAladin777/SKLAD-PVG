@@ -1504,8 +1504,7 @@ function itemLines(items){ // items: [{e,n}] -> [{t,hl}]
   }
   if(aud.length){let w=0;for(const a of aud){const sp=specOf(a.e);if(sp&&/Вт$/.test(sp.l))w+=parseInt(sp.l)*a.n}out.push({t:'Аудиосистема мощностью не менее '+(w||40)+' Вт с комплектом коммутации и необходимой инфраструктурой (звукоусиления).'})}
   if(pcs.length){const s=pcSpec(pcs);out.push({t:'Аппаратное управление аттракциона обеспечивается с использованием не менее '+(pcN===1?'одного компьютера':(NUMG[pcN]||pcN)+' компьютеров')+' с количеством ядер центрального процессора не менее '+s.C+', объёмом оперативной памяти не менее '+s.R+' ГБ и объёмом видеопамяти не менее '+s.V+' ГБ.'});
-    out.push({t:'Программное управление аттракционом осуществляется через приложение, обеспечивающее [уточнить: интерфейс управления, воспроизведение контента, синхронизацию оборудования].',hl:1});
-    out.push({t:'Не менее [__] анимационных видеороликов хронометражем не менее [__] секунд, включая сценарную и графическую проработку и адаптацию под формат экрана.',hl:1})}
+}
   return out;
 }
 function subDesc(k){const p=k.slide;if(!p||!slides[p-1])return '';const t=(slides[p-1].text||'').replace(/\s+/g,' ');const i=t.indexOf(k.name);if(i<0)return '';
@@ -1524,17 +1523,14 @@ async function exportTz(){
     rows.map(r=>'<w:tr>'+r.map((t,i)=>cell(t,W[i])).join('')+'</w:tr>').join('')+'</w:tbl>';
   const agg=zid=>{const m=new Map();for(const it of itemsOf(zid)){const a=m.get(it.e)||{e:it.e,n:0};a.n+=it.ns.length;m.set(it.e,a)}return [...m.values()].sort((a,b)=>catIdx(catOf(a.e))-catIdx(catOf(b.e)))};
   const Z=tops(h.id),total={};const addT=list=>{for(const a of list){total[a.e.id]=total[a.e.id]||{e:a.e,n:0};total[a.e.id].n+=a.n}};
-  let body=para('Техническое задание: оснащение тематических зон экспозиции',{st:'Title'})+para('Проект: «'+h.name+'»'+(h.pres?'. Основание: концепция «'+h.pres.name+'»':'')+'. Дата: '+new Date().toLocaleDateString('ru-RU')+'.',{c:'595959',sp:120})+
-    para('Желтым выделены места, которые нужно уточнить вручную (площадь, описание аттракциона, ПО и контент).',{c:'595959',i:1,sp:240});
+  let body=para('Техническое задание: оснащение тематических зон экспозиции оборудованием',{st:'Title'})+para('Проект: «'+h.name+'»'+(h.pres?'. Основание: концепция «'+h.pres.name+'»':'')+'. Дата: '+new Date().toLocaleDateString('ru-RU')+'.',{c:'595959',sp:120});
   body+=para('Экспозиция разделена на функциональные и тематические зоны, а именно:',{sp:80});
   Z.forEach((z,i)=>body+=para((i+1)+') Зону «'+z.name+'»'+(i===Z.length-1?'.':';'),{ind:567,sp:40}));
-  body+=para('Требования к обустройству тематических зон Экспозиции:',{b:1,sp:120})+para('Обустройство тематических зон Экспозиции должно производиться Исполнителем в соответствии с дизайн-проектом и архитектурными решениями.',{sp:200});
+  body+=para('Требования к оснащению тематических зон Экспозиции оборудованием:',{b:1,sp:200});
   Z.forEach((z,zi)=>{const N=zi+1;let s=1;
-    body+=para(N+'. Обустройство зоны «'+z.name+'».',{st:'Heading1'});
-    body+=num(N+'.'+(s++)+'.','Зона «'+z.name+'» должна представлять собой пространство площадью не менее [__] квадратных метров в соответствии с дизайн-проектом.',0);
-    const d=zoneDesc(z);if(d)body+=para('Справочно, по концепции: '+d.replace(/\n/g,' ').slice(0,700),{c:'7F7F7F',i:1,sz:18,ind:567,sp:120});
+    body+=para(N+'. Зона «'+z.name+'».',{st:'Heading1'});
     for(const k of kids(z.id)){const its=agg(k.id);addT(its);const sd=subDesc(k);
-      body+=num(N+'.'+(s)+'.','Аттракцион «'+k.name+'» представляет собой [описание — уточнить]'+(its.length?' и включает следующие элементы:':'.'),0,{b:1});
+      body+=num(N+'.'+(s)+'.','Аттракцион «'+k.name+'»'+(its.length?' оборудуется следующими элементами:':'.'),0,{b:1});
       if(!its.length)body+=para('Оборудование в программе пока не расставлено.',{c:'C00000',i:1,ind:1134});
       itemLines(its).forEach((l,i)=>body+=num(N+'.'+s+'.'+(i+1)+'.',l.t,1,{hl:l.hl}));s++}
     const own=agg(z.id);addT(own);
