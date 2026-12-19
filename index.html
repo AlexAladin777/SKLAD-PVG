@@ -997,7 +997,7 @@ const ICP={
  led:'<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M7 9h.01M12 9h.01M17 9h.01M7 15h.01M12 15h.01M17 15h.01"/>',
  box:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'
 };
-const ICR=[['crane',/кран|штабел|стел|конвейер/i],['robot',/роборук|робот/i],['smoke',/дым/i],['flip',/табло|перекидн/i],['plat',/платформ/i],['floor',/напольн|кочк/i],['holo',/колб|голограф/i],['cube',/cube|куб/i],['col',/колонн/i],['liana',/лиан|шланг/i],['frame',/рамк/i],['proj',/проектор|пректор|epson|barco|hisense/i],['laptop',/ноутбук/i],['tab',/планшет|pad\b|pad |tab |mediapad|tb-x|xiaoxin/i],['vr',/\bvr\b|meta quest|leap motion/i],['pc',/^пк|пк |ardor|jupiter|msi mag|компьютер|видеокарт/i],['bar',/саундбар/i],['mic',/микрофон/i],['spk',/колонк|акустик|аудио|edifier/i],['cam',/камер|webcam|brio/i],['net',/роутер|wifi|коммутатор|свитч/i],['mount',/креплен|кронштейн/i],['touch',/сенсорн|touch|тач/i],['tv',/телевизор|\bTV\b|^\d+"/i],['mon',/монитор|дисплей/i],['led',/led|светодиод/i]];
+const ICR=[['crane',/(^|[^а-яё])кран|козлов|штабел|стел+аж|конвейер/i],['robot',/роборук|робот/i],['smoke',/дым/i],['flip',/табло|перекидн/i],['plat',/платформ/i],['floor',/напольн|кочк/i],['holo',/колб|голограф/i],['cube',/cube|куб/i],['col',/колонн/i],['liana',/лиан|шланг/i],['frame',/рамк/i],['proj',/проектор|пректор|epson|barco|hisense/i],['laptop',/ноутбук/i],['tab',/планшет|pad\b|pad |tab |mediapad|tb-x|xiaoxin/i],['vr',/\bvr\b|meta quest|leap motion/i],['pc',/^пк|пк |ardor|jupiter|msi mag|компьютер|видеокарт/i],['bar',/саундбар/i],['mic',/микрофон/i],['spk',/колонк|акустик|аудио|edifier/i],['cam',/камер|webcam|brio/i],['net',/роутер|wifi|коммутатор|свитч/i],['mount',/креплен|кронштейн/i],['touch',/сенсорн|touch|тач/i],['tv',/телевизор|\bTV\b|^\d+"/i],['mon',/монитор|дисплей/i],['led',/led|светодиод/i]];
 function eqIcon(e){let k='box';for(const [n,r] of ICR)if(r.test(e.name)){k=n;break}if(k==='box'&&/Телевизоры/.test(e.group||''))k='tv';return '<svg class="eqi" viewBox="0 0 24 24" aria-hidden="true">'+ICP[k]+'</svg>'}
 const CATS=[['Сеть, крепления, периферия',/роутер|wifi|мфу|креплен/i],['Телевизоры',/телевизор|\bTV\b|^\d+"\s*(dexp|philips|lg|sony|sumsung|samsung|xiaomi)/i],['Сенсорные рамки',/рамк/i],['Интерактив и спецэффекты',/напольн|роборук|платформ|табло|дым/i],['Сенсорные экраны',/сенсорн|touch/i],['Мониторы и дисплеи',/монитор|дисплей/i],['Проекторы',/проектор|пректор|epson|barco|hisense/i],['Ноутбуки',/ноутбук/i],['Планшеты',/планшет|pad\b|pad |tab |mediapad|tb-x|xiaoxin/i],['VR и трекинг',/\bvr\b|leap motion|контроллер движ/i],['Компьютеры',/^пк|пк |ardor|jupiter|msi mag|компьютер|видеокарт/i],['Звук',/колонк|саундбар|микрофон|аудио/i],['Камеры',/камер|webcam|brio/i],['LED и голография',/колб|cube|куб|колонн|лиан|led.модул|шланг/i],['Такелаж и склад',/кран|штабел|стел|конвейер/i]];
 function catOf(e){const t=e.name+' '+(e.group||'');for(const [c,r] of CATS)if(r.test(e.name)||(c==='Телевизоры'&&/Телевизоры/.test(e.group||'')))return c;return 'Прочее'}
@@ -1479,31 +1479,71 @@ function zoneDesc(t){
   if(parts.join(' ').length<200)for(const p of pg){if(p===first)continue;const tx=clean(slides[p-1].text);if(tx.length>120&&!parts.includes(tx)){parts.push(tx);if(parts.join(' ').length>=200)break}}
   return parts.filter(Boolean).join('\n').slice(0,2500);
 }
+/* ---------- ТЗ (Word) в структуре образца «ТЗ_застройка_сопровождение_Золотое_кольцо»: только блоки зон, без стройки ---------- */
+function eqKind(e){for(const [n,r] of ICR)if(r.test(e.name))return n;return /Телевизоры/.test(e.group||'')?'tv':'box'}
+const NOUN={tv:['f','ТВ-панель','ТВ-панели','ТВ-панелей'],mon:['m','монитор','монитора','мониторов'],touch:['m','сенсорный экран','сенсорного экрана','сенсорных экранов'],frame:['f','сенсорная рамка','сенсорной рамки','сенсорных рамок'],proj:['m','проектор','проектора','проекторов'],holo:['f','голографическая колба','голографической колбы','голографических колб'],cube:['m','светодиодный куб','светодиодного куба','светодиодных кубов'],col:['f','кинетическая колонна','кинетической колонны','кинетических колонн'],liana:['m','светодиодный модуль «лиана»','светодиодного модуля «лиана»','светодиодных модулей «лиана»'],floor:['f','интерактивная напольная панель','интерактивной напольной панели','интерактивных напольных панелей'],robot:['f','роботизированная рука','роботизированной руки','роботизированных рук'],plat:['f','поворотная платформа','поворотной платформы','поворотных платформ'],flip:['n','электромеханическое табло','электромеханического табло','электромеханических табло'],smoke:['m','генератор дыма','генератора дыма','генераторов дыма'],laptop:['m','ноутбук','ноутбука','ноутбуков'],tab:['m','планшет','планшета','планшетов'],vr:['m','VR-шлем','VR-шлема','VR-шлемов'],mic:['m','микрофон','микрофона','микрофонов'],cam:['f','камера','камеры','камер'],net:['m','сетевой маршрутизатор','сетевого маршрутизатора','сетевых маршрутизаторов'],mount:['n','крепление','крепления','креплений'],led:['m','светодиодный модуль','светодиодного модуля','светодиодных модулей']};
+const NUMG=['','','двух','трёх','четырёх','пяти','шести','семи','восьми','девяти','десяти','одиннадцати','двенадцати'];
+function qtyNoun(k,n){const f=NOUN[k];if(!f)return null;const one=f[0]==='f'?'одной':'одного';return 'не менее '+(n===1?one+' '+f[2]:(NUMG[n]||n)+' '+f[3])}
+const capF=s=>s?s[0].toUpperCase()+s.slice(1):s;
+function resOf(e){const t=(e.name+' '+(e.model||'')+' '+tzOf(e));const m=t.match(/(\d{3,4})\s*[x×х*]\s*(\d{3,4})/);if(m)return m[1]+' х '+m[2];if(/4k|uhd|3840/i.test(t))return '3840 х 2160';return null}
+function pcSpec(list){let C=99,R=99,V=99;for(const e of list){const t=e.name+' '+(e.model||'');const sp=specOf(e);
+  const c=/i9|9950|ryzen 9/i.test(t)?16:/i7|ryzen 7/i.test(t)?8:/14400|13400|12600/i.test(t)?10:/i5|ryzen 5|10400|12400/i.test(t)?6:6;C=Math.min(C,c);
+  const r=t.match(/(\d{1,3})\s*gb(?!\s*ssd)|(\d{1,3})\s*гб(?!\s*ssd)/ig);let rr=16;if(r){const nums=r.map(x=>parseInt(x)).filter(x=>[8,16,32,64,128].includes(x));if(nums.length)rr=Math.max(...nums)}R=Math.min(R,rr);
+  const v=t.match(/(\d{1,2})\s*gb\b(?=[^,]*?(?:4060|4070|3060|1660|видео))|(?:4060|3060|1660ti?|4070s?)\s*(\d{1,2})\s*gb/i);let vv=sp&&/4070/.test(sp.l)?12:sp&&/1660/.test(sp.l)?6:8;if(v){const x=parseInt(v[1]||v[2]);if(x>=4&&x<=24)vv=x}V=Math.min(V,vv)}
+  return{C:C===99?6:C,R:R===99?16:R,V:V===99?8:V}}
+function itemLines(items){ // items: [{e,n}] -> [{t,hl}]
+  const out=[],pcs=[],aud=[];let pcN=0;
+  for(const {e,n} of items){const k=eqKind(e),sp=specOf(e),q=qtyNoun(k,n);
+    if(k==='pc'){pcs.push(e);pcN+=n;continue}
+    if(k==='spk'||k==='bar'){aud.push({e,n});continue}
+    if(k==='tv'){const d=sp&&/"$/.test(sp.l)?sp.l.replace('"',''):null,r=resOf(e)||'3840 х 2160';out.push({t:(n===1?'ТВ-панель':capF(q))+(d?' с диагональю не менее '+d+' дюймов':'')+' и разрешением не менее '+r+' пикселей'+(n>1?' каждая':'')+', с комплектом коммутации и креплением.'});continue}
+    if(k==='proj'){const lm=sp&&/лм$/.test(sp.l)?sp.l.replace(/\s*лм/,'').replace(/\s/g,' '):'3000',r=resOf(e)||'1920 х 1080';out.push({t:capF(q)+' яркостью не менее '+lm+' Лм и разрешением не менее '+r+' пикселей'+(n>1?' каждый':'')+' с комплектом коммутации и управляющего оборудования. Крепление должно обеспечивать отсутствие вибраций и быть изолировано от пола.'});continue}
+    let spec=tzOf(e).replace(/\.$/,'');spec=spec.replace(/^[А-ЯЁA-Z][^:;]{0,40}:\s*/,'');
+    if(q)out.push({t:capF(q)+(n>1?'. Каждое устройство должно иметь следующие характеристики: ':' со следующими характеристиками: ')+spec+'.'});
+    else out.push({t:'«'+e.name.replace(/\s+/g,' ')+'» — не менее '+n+' шт. Характеристики: '+spec+'.'});
+  }
+  if(aud.length){let w=0;for(const a of aud){const sp=specOf(a.e);if(sp&&/Вт$/.test(sp.l))w+=parseInt(sp.l)*a.n}out.push({t:'Аудиосистема мощностью не менее '+(w||40)+' Вт с комплектом коммутации и необходимой инфраструктурой (звукоусиления).'})}
+  if(pcs.length){const s=pcSpec(pcs);out.push({t:'Аппаратное управление аттракциона обеспечивается с использованием не менее '+(pcN===1?'одного компьютера':(NUMG[pcN]||pcN)+' компьютеров')+' с количеством ядер центрального процессора не менее '+s.C+', объёмом оперативной памяти не менее '+s.R+' ГБ и объёмом видеопамяти не менее '+s.V+' ГБ.'});
+    out.push({t:'Программное управление аттракционом осуществляется через приложение, обеспечивающее [уточнить: интерфейс управления, воспроизведение контента, синхронизацию оборудования].',hl:1});
+    out.push({t:'Не менее [__] анимационных видеороликов хронометражем не менее [__] секунд, включая сценарную и графическую проработку и адаптацию под формат экрана.',hl:1})}
+  return out;
+}
+function subDesc(k){const p=k.slide;if(!p||!slides[p-1])return '';const t=(slides[p-1].text||'').replace(/\s+/g,' ');const i=t.indexOf(k.name);if(i<0)return '';
+  let s=t.slice(i+k.name.length).replace(/^[»"\s|:.—-]+/,'');const j=s.search(/\s«|\s\d{1,2}\.\s*«/);if(j>40)s=s.slice(0,j);return s.slice(0,420).trim()}
 async function exportTz(){
   const h=S.halls.find(x=>x.id===curHall)||S.halls[0];if(!h){toast('Нет проекта');return}
   try{await loadScript(JSZ)}catch(e){toast('Не загрузилась библиотека');return}
   const X=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  const run=(t,o={})=>'<w:r><w:rPr>'+(o.b?'<w:b/>':'')+(o.sz?'<w:sz w:val="'+o.sz+'"/>':'')+(o.c?'<w:color w:val="'+o.c+'"/>':'')+'</w:rPr><w:t xml:space="preserve">'+X(t)+'</w:t></w:r>';
-  const para=(t,o={})=>'<w:p><w:pPr>'+(o.st?'<w:pStyle w:val="'+o.st+'"/>':'')+(o.sp?'<w:spacing w:after="'+o.sp+'"/>':'')+'</w:pPr>'+String(t).split('\n').map((l,i)=>(i?'<w:r><w:br/></w:r>':'')+run(l,o)).join('')+'</w:p>';
+  const run=(t,o={})=>{const parts=String(t).split(/(\[[^\]]*\])/);return parts.filter(x=>x!=='').map(x=>{const hl=o.hl||/^\[.*\]$/.test(x);return '<w:r><w:rPr>'+(o.b?'<w:b/>':'')+(o.i?'<w:i/>':'')+(o.sz?'<w:sz w:val="'+o.sz+'"/>':'')+(o.c?'<w:color w:val="'+o.c+'"/>':'')+(hl?'<w:highlight w:val="yellow"/>':'')+'</w:rPr><w:t xml:space="preserve">'+X(x)+'</w:t></w:r>'}).join('')};
+  const para=(t,o={})=>'<w:p><w:pPr>'+(o.st?'<w:pStyle w:val="'+o.st+'"/>':'')+'<w:spacing w:after="'+(o.sp||80)+'"/>'+(o.ind?'<w:ind w:left="'+o.ind+'" w:hanging="'+(o.hang||0)+'"/>':'')+'<w:jc w:val="both"/></w:pPr>'+String(t).split('\n').map((l,i)=>(i?'<w:r><w:br/></w:r>':'')+run(l,o)).join('')+'</w:p>';
+  const num=(n,t,lvl,o={})=>para(n+' '+t,{...o,ind:[0,567,1134][lvl]+567,hang:567});
   const cell=(t,w,o={})=>'<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/>'+(o.sh?'<w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/>':'')+'</w:tcPr>'+para(t,{b:o.b,sz:20})+'</w:tc>';
   const W=[500,3000,5300,900];
   const table=rows=>'<w:tbl><w:tblPr><w:tblW w:w="9700" w:type="dxa"/><w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(s=>'<w:'+s+' w:val="single" w:sz="4" w:color="BFBFBF"/>').join('')+'</w:tblBorders><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+W.map(w=>'<w:gridCol w:w="'+w+'"/>').join('')+'</w:tblGrid>'+
     '<w:tr><w:trPr><w:tblHeader/></w:trPr>'+['№','Наименование','Технические требования','Кол-во, шт.'].map((t,i)=>cell(t,W[i],{b:1,sh:1})).join('')+'</w:tr>'+
     rows.map(r=>'<w:tr>'+r.map((t,i)=>cell(t,W[i])).join('')+'</w:tr>').join('')+'</w:tbl>';
-  let body=para('Техническое задание на оснащение оборудованием',{st:'Title'})+para('Проект: '+h.name+(h.pres?'. Основание: концепция «'+h.pres.name+'».':''),{sp:120})+para('Дата: '+new Date().toLocaleDateString('ru-RU'),{c:'7F7F7F',sp:240});
-  let n=0;const total={};
-  for(const z of tops(h.id)){
-    const ids=[z.id,...kids(z.id).map(k=>k.id)];const items=[];for(const id of ids)for(const it of itemsOf(id))items.push({zid:id,...it});
-    n++;body+=para(n+'. '+z.name,{st:'Heading1'});
-    const d=zoneDesc(z);if(d){body+=para('Описание зала (по концепции)',{st:'Heading2'})+para(d,{sp:160})}
-    const ks=kids(z.id);if(ks.length)body+=para('Зоны: '+ks.map(k=>k.name).join(', ')+'.',{sp:160});
-    body+=para('Оборудование зала',{st:'Heading2'});
-    if(!items.length){body+=para('Оборудование не выбрано.',{c:'7F7F7F'});continue}
-    const agg=[];for(const it of items){const sz=S.zones.find(q=>q.id===it.zid);let a=agg.find(x=>x.e===it.e);if(!a){a={e:it.e,n:0,subs:new Set()};agg.push(a)}a.n+=it.ns.length;if(sz&&sz.parent)a.subs.add(sz.name);total[it.e.id]=(total[it.e.id]||{e:it.e,n:0});total[it.e.id].n+=it.ns.length}
-    body+=table(agg.map((a,i)=>[n+'.'+(i+1),a.e.name+(a.subs.size?' (зона: '+[...a.subs].join(', ')+')':''),tzOf(a.e),String(a.n)]));
-  }
+  const agg=zid=>{const m=new Map();for(const it of itemsOf(zid)){const a=m.get(it.e)||{e:it.e,n:0};a.n+=it.ns.length;m.set(it.e,a)}return [...m.values()].sort((a,b)=>catIdx(catOf(a.e))-catIdx(catOf(b.e)))};
+  const Z=tops(h.id),total={};const addT=list=>{for(const a of list){total[a.e.id]=total[a.e.id]||{e:a.e,n:0};total[a.e.id].n+=a.n}};
+  let body=para('Техническое задание: оснащение тематических зон экспозиции',{st:'Title'})+para('Проект: «'+h.name+'»'+(h.pres?'. Основание: концепция «'+h.pres.name+'»':'')+'. Дата: '+new Date().toLocaleDateString('ru-RU')+'.',{c:'595959',sp:120})+
+    para('Желтым выделены места, которые нужно уточнить вручную (площадь, описание аттракциона, ПО и контент).',{c:'595959',i:1,sp:240});
+  body+=para('Экспозиция разделена на функциональные и тематические зоны, а именно:',{sp:80});
+  Z.forEach((z,i)=>body+=para((i+1)+') Зону «'+z.name+'»'+(i===Z.length-1?'.':';'),{ind:567,sp:40}));
+  body+=para('Требования к обустройству тематических зон Экспозиции:',{b:1,sp:120})+para('Обустройство тематических зон Экспозиции должно производиться Исполнителем в соответствии с дизайн-проектом и архитектурными решениями.',{sp:200});
+  Z.forEach((z,zi)=>{const N=zi+1;let s=1;
+    body+=para(N+'. Обустройство зоны «'+z.name+'».',{st:'Heading1'});
+    body+=num(N+'.'+(s++)+'.','Зона «'+z.name+'» должна представлять собой пространство площадью не менее [__] квадратных метров в соответствии с дизайн-проектом.',0);
+    const d=zoneDesc(z);if(d)body+=para('Справочно, по концепции: '+d.replace(/\n/g,' ').slice(0,700),{c:'7F7F7F',i:1,sz:18,ind:567,sp:120});
+    for(const k of kids(z.id)){const its=agg(k.id);addT(its);const sd=subDesc(k);
+      body+=num(N+'.'+(s)+'.','Аттракцион «'+k.name+'» представляет собой [описание — уточнить]'+(its.length?' и включает следующие элементы:':'.'),0,{b:1});
+      if(!its.length)body+=para('Оборудование в программе пока не расставлено.',{c:'C00000',i:1,ind:1134});
+      itemLines(its).forEach((l,i)=>body+=num(N+'.'+s+'.'+(i+1)+'.',l.t,1,{hl:l.hl}));s++}
+    const own=agg(z.id);addT(own);
+    if(own.length){body+=num(N+'.'+s+'.',kids(z.id).length?'Также зона оборудуется следующими элементами:':'Зона оборудуется следующими элементами:',0,{b:1});
+      itemLines(own).forEach((l,i)=>body+=num(N+'.'+s+'.'+(i+1)+'.',l.t.replace('Аппаратное управление аттракциона','Аппаратное управление зоной').replace('управление аттракционом','управление зоной'),1,{hl:l.hl}));s++}
+    else if(!kids(z.id).length)body+=para('Оборудование в программе пока не расставлено.',{c:'C00000',i:1,ind:567});
+  });
   const tl=Object.values(total);
-  if(tl.length){body+=para('Сводная спецификация',{st:'Heading1'})+table(tl.map((a,i)=>[String(i+1),a.e.name,tzOf(a.e),String(a.n)]))}
+  if(tl.length)body+=para('Приложение. Сводная спецификация оборудования',{st:'Heading1'})+table(tl.map((a,i)=>[String(i+1),a.e.name,tzOf(a.e),String(a.n)]));
   const doc='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+body+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="850" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>';
   const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/><w:sz w:val="22"/><w:lang w:val="ru-RU"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>'+
     '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>'+
