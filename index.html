@@ -921,10 +921,22 @@ function detectSubs(z){
   if(out.length&&out.every(x=>x.n!=null))out.sort((a,b)=>a.n-b.n);
   return out;
 }
+/* acts / chapters of one show are not subzones: «Акт 1. «…»», «01. «…»» (zero-padded = chapters of one show; «1. «…» | VR» = separate stations) */
+function zoneText(z){return (z.pages||[]).filter(p=>p<=slides.length).map(p=>slides[p-1].text||'').join(' ').replace(/\s+/g,' ')}
+function isShowPart(z,name){const t=zoneText(z),n=name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s+');
+  return new RegExp('(акт|сцена|эпизод|глава|часть|действие)\\s*\\d+\\s*[.:)]?\\s*«?\\s*'+n,'i').test(t)||new RegExp('(^|\\s)0\\d\\s*[.)]\\s*«\\s*'+n,'i').test(t)}
+function mergeShowParts(){
+  if(!slides.length)return false;let ch=false;
+  for(const z of S.zones.filter(z=>!z.parent&&!z.partsMerged&&z.pages?.length)){
+    z.partsMerged=true;ch=true;
+    for(const k of kids(z.id).filter(k=>isShowPart(z,k.name))){for(const u in S.as)if(S.as[u]===k.id)S.as[u]=z.id;S.zones=S.zones.filter(x=>x!==k)}
+  }
+  return ch;
+}
 function ensureSubs(){
   if(!slides.length)return false;let ch=false;
   for(const z of S.zones.filter(z=>!z.parent&&!z.subsDone&&z.pages?.length)){
-    const sub=detectSubs(z);z.subsDone=true;ch=true;
+    const sub=detectSubs(z).filter(x=>!isShowPart(z,x.name));z.subsDone=true;z.partsMerged=true;ch=true;
     let at=S.zones.indexOf(z)+1+kids(z.id).length;
     for(const x of sub){if(kids(z.id).some(k=>low(k.name)===low(x.name)))continue;S.zones.splice(at++,0,{id:'z'+uid(),hallId:z.hallId,parent:z.id,name:x.name,slide:x.slide})}
   }
@@ -1201,7 +1213,7 @@ async function openProject(hid){
   const c=await loadHallSlides(h);
   if(curHall!==hid)return;
   slides=c?c.slides:[];lastDet=c?c.det:null;curSlide=0;
-  if(ensureSubs())persist();
+  if(ensureSubs()|mergeShowParts())persist();
   renderAll();
   if(!c&&h.pres)toast('Слайды «'+h.pres.name+'» не сохранены на этом устройстве. Загрузите презентацию проекта заново на главной.');
 }
