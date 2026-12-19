@@ -140,7 +140,7 @@ dialog::backdrop{background:#0007}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
 /* ---- minimal black/white/grey theme ---- */
-:root{--bg:light-dark(#ffffff,#121212);--ink:light-dark(#111111,#ededed);--mut:light-dark(#8a8a8a,#8f8f8f);--line:light-dark(#e8e8e8,#2a2a2a);--card:light-dark(#f5f5f5,#1c1c1c);--g:var(--ink);--lime:var(--card);--acc:var(--ink);--sel:var(--ink);--selink:var(--bg)}
+:root{--bg:light-dark(#ffffff,#121212);--ink:light-dark(#1d1d1f,#ededed);--mut:light-dark(#86868b,#8f8f8f);--line:light-dark(#e5e5ea,#2a2a2a);--card:light-dark(#f5f5f7,#1c1c1c);--g:var(--ink);--lime:var(--card);--acc:var(--ink);--sel:var(--ink);--selink:var(--bg)}
 h1,h2,h3{font-family:Inter,system-ui,sans-serif}
 button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 header{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);padding:14px 20px 0}
@@ -222,6 +222,11 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
 .eqi{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:6px;opacity:.75}.cn .eqi{width:15px;height:15px;vertical-align:-3px}
 .phi .eqi{width:56px;height:56px;margin:0;opacity:.28;stroke-width:1.2}
 .card .files{position:absolute;top:12px;right:52px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;background:rgba(255,255,255,.92);color:#111;border:1px solid var(--line)}.card .files:hover{background:#111;color:#fff}.card .files svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#fdlg{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.25);display:none;align-items:center;justify-content:center}#fdlg.on{display:flex}#fdlg .fin{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(560px,92vw);max-height:80vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.25)}#fdlg .fhd{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}#fdlg .fls{overflow:auto;padding:8px 10px;display:grid;gap:4px}#fdlg .fit{display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px;color:inherit;text-decoration:none}#fdlg .fit:hover{background:var(--card)}#fdlg .fit i{font-style:normal;font-size:10px;font-weight:700;border:1px solid currentColor;border-radius:4px;padding:2px 5px;flex:none}#fdlg .fit img{width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none}#fdlg .fit span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fdlg .fit em{font-style:normal;color:var(--mut);font-size:12px}#fdlg .fft{padding:12px 16px;border-top:1px solid var(--line)}#fdlg .fft a{color:inherit}
+.card .files{opacity:0;transition:opacity .15s}.card:hover .files,.card .files:focus-visible{opacity:1}
+.thm{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:2px;gap:2px}.thm button{border:0;border-radius:8px;min-height:30px;padding:0 12px;background:transparent;color:var(--mut)}.thm button[aria-checked=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+:root[data-theme=light] body,:root[data-theme=light] .home{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,Arial,sans-serif}:root[data-theme=light] h1,:root[data-theme=light] h2,:root[data-theme=light] h3{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Inter,sans-serif;letter-spacing:-.01em}:root[data-theme=light] .pcard,:root[data-theme=light] .whbox{border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}:root[data-theme=light] .card{border-radius:14px}
+.pf span{flex:1;min-width:0}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -313,6 +318,8 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9);
 const LS='eq-zones-v1';
+function applyTheme(){const t=localStorage.getItem('eq-theme')||'auto';if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t}
+try{applyTheme()}catch(e){}
 
 let S=null; // persisted state
 let curZone=null, curSlide=0;
@@ -1069,7 +1076,7 @@ function renderEq(){
       '<div class="cn">'+eqIcon(e)+esc(e.name)+'</div>'+
       slotsHtml(e)+'<div class="cf"><span>'+(free?'свободно '+free+' из '+e.qty:'все '+e.qty+' расставлены')+'</span><span class="src">'+esc(srcOf(e.group))+'</span>'+(e.pass?'<span class="pass">паспорт</span>':'')+'</div>'+
       (mine?'<div class="cz"><button class="mini" data-minus="'+e.id+'" aria-label="Убрать одну отсюда">−</button><b>'+mine+' здесь</b><button class="mini" data-plus="'+e.id+'" aria-label="Добавить ещё одну">+</button></div>':'')+
-      (filesOf(e)?'<a class="files" href="'+esc(filesOf(e))+'" target="_blank" rel="noopener" title="Файлы оборудования: паспорт, фото, чертежи (Яндекс Диск)" aria-label="Файлы '+esc(e.name)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5L12 16l2.5-2.5"/></svg></a>':'')+
+      (filesOf(e)?'<a class="files" href="'+esc(filesOf(e))+'" data-fe="'+e.id+'" target="_blank" rel="noopener" title="Файлы оборудования: паспорт, фото, чертежи" aria-label="Файлы '+esc(e.name)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5L12 16l2.5-2.5"/></svg></a>':'')+
       '<button class="edit" data-ee="'+e.id+'" title="Изменить позицию и количество" aria-label="Изменить '+esc(e.name)+'">✎</button></div>';
   }
   if(open)html+='</div>';
@@ -1084,6 +1091,7 @@ function renderEq(){
   L.querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>addOne(b.dataset.plus));
   L.querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>takeOut(b.dataset.minus,curZone));
   L.querySelectorAll('[data-ee]').forEach(b=>b.onclick=()=>editEq(b.dataset.ee));
+  L.querySelectorAll('[data-fe]').forEach(a=>a.onclick=ev=>{ev.preventDefault();ev.stopPropagation();showFiles(S.eq.find(x=>x.id===a.dataset.fe),a.href)});
 }
 function addOne(eid){if(!curZone){toast('Сначала выберите зал слева');return}placeUnit(eid,null,curZone)}
 function clickUnit(eid,n){
@@ -1225,7 +1233,7 @@ function hallStats(h){const zs=S.zones.filter(z=>z.hallId===h.id),ids=new Set(zs
 function renderHome(){
   curHall=null;
   const wh=S.whFile,nEq=S.eq.length,tot=S.eq.reduce((a,e)=>a+(+e.qty||0),0);
-  let t='<div class="home"><div class="hrow"><h2>Проекты</h2><button class="pri" id="bNewProj">+ Новый проект из презентации</button></div><div class="pgrid">';
+  let t='<div class="home"><div class="hrow"><h2>Проекты</h2><span class="hbtns"><span class="seg thm" role="radiogroup" aria-label="Тема">'+[['auto','Авто'],['light','Светлая'],['dark','Тёмная']].map(([k,l])=>'<button role="radio" data-thm="'+k+'" aria-checked="'+((localStorage.getItem('eq-theme')||'auto')===k)+'">'+l+'</button>').join('')+'</span><button class="pri" id="bNewProj">+ Новый проект из презентации</button></span></div><div class="pgrid">';
   for(const h of S.halls){const st=hallStats(h),c=slideCache[h.id];
     const thumb=c&&c.slides[(h.plan||1)-1]?.img||'';
     t+='<div class="pcard" data-op="'+h.id+'" tabindex="0" role="button" aria-label="Открыть проект '+esc(h.name)+'">'+
@@ -1244,6 +1252,7 @@ function renderHome(){
   H.querySelectorAll('[data-op]').forEach(c=>{c.onclick=ev=>{if(ev.target.closest('button'))return;openProject(c.dataset.op)};c.onkeydown=ev=>{if(ev.key==='Enter')openProject(c.dataset.op)}});
   H.querySelectorAll('[data-prn]').forEach(b=>b.onclick=()=>{const h=S.halls.find(x=>x.id===b.dataset.prn);ask('Проект',[['Название',h.name,'n'],['Площадка (например, павильон)',h.room||'','r']],v=>{if(v.n.trim())h.name=v.n.trim();h.room=(v.r||'').trim();persist();renderHome()})});
   H.querySelectorAll('[data-pdl]').forEach(b=>b.onclick=()=>{const h=S.halls.find(x=>x.id===b.dataset.pdl),st=hallStats(h);ask('Удалить проект «'+h.name+'»'+(st.u?' и освободить '+st.u+' ед. оборудования':'')+'?',[],()=>{const zs=S.zones.filter(z=>z.hallId===h.id).map(z=>z.id);zs.forEach(id=>{if(S.zones.find(z=>z.id===id))dropZone(id)});S.halls=S.halls.filter(x=>x!==h);if(h.pres&&h.pres.key&&h.pres.key!=='plan/pres')IDB.del(h.pres.key).catch(()=>{});persist();renderHome()})});
+  H.querySelectorAll('[data-thm]').forEach(b=>b.onclick=()=>{localStorage.setItem('eq-theme',b.dataset.thm);applyTheme();renderHome()});
   $('bNewProj').onclick=()=>$('fNewProj').click();
   $('bWhLoad').onclick=()=>$('fEq').click();
   $('bPassUpd').onclick=async()=>{const b=$('bPassUpd');b.disabled=true;try{await updatePassports()}finally{b.disabled=false}};
@@ -1339,6 +1348,22 @@ async function updatePassports(){
   S.passChecked=Date.now();persist();say('Готово: обработано '+todo.length+'. Проверьте привязку к позициям склада ниже.');renderPassList();
 }
 async function loadPassImgs(){for(const k in (S.pass||{}))for(const t of ['photo','draw'])if(S.pass[k][t]&&!PIMG[k+':'+t]){try{const u=await IDB.get('pass:'+k+':'+t);if(u)PIMG[k+':'+t]=u}catch(e){}}}
+function folderOf(e){const ps=passOf(e);if(!ps)return null;if(ps.yd)return ps.n;const u=PASSL[ps.n0];if(!u)return null;try{return decodeURIComponent(u.split('/Паспорта/')[1]||u.split('/%D0%9F%D0%B0%D1%81%D0%BF%D0%BE%D1%80%D1%82%D0%B0/')[1]||'')}catch(er){return null}}
+async function showFiles(e,url){
+  const f=folderOf(e);let box=$('fdlg');if(!box){box=document.createElement('div');box.id='fdlg';document.body.appendChild(box)}
+  const close=()=>{box.classList.remove('on');box.innerHTML=''};
+  box.innerHTML='<div class="fin" role="dialog" aria-label="Файлы оборудования"><div class="fhd"><b>'+esc(f||e.name)+'</b><button class="icon" data-fx aria-label="Закрыть">✕</button></div><div class="fls mut">Загружаю список файлов…</div><div class="fft"><a href="'+esc(url)+'" target="_blank" rel="noopener">Открыть на Яндекс Диске ↗</a></div></div>';
+  box.classList.add('on');box.onclick=ev=>{if(ev.target===box||ev.target.closest('[data-fx]'))close()};
+  document.addEventListener('keydown',function k(ev){if(ev.key==='Escape'){close();document.removeEventListener('keydown',k)}});
+  const L=box.querySelector('.fls');
+  try{if(!f)throw new Error('нет папки');const items=await ydListDeep(YD_ROOT+'/'+f,1);
+    if(!items.length){L.textContent='Папка пустая';return}
+    const sz=b=>b>1e6?(b/1e6).toFixed(1).replace('.',',')+' МБ':Math.round(b/1e3)+' КБ';
+    L.classList.remove('mut');
+    L.innerHTML=items.map(it=>{const ext=(it.name.split('.').pop()||'').toLowerCase();const img=/^(jpe?g|png|webp)$/.test(ext)&&it.preview;
+      return '<a class="fit" href="'+esc(it.file)+'" target="_blank" rel="noopener">'+(img?'<img alt="" src="'+esc(it.preview.replace(/size=[^&]*/,'size=M'))+'">':'<i>'+esc(ext.toUpperCase().slice(0,4))+'</i>')+'<span>'+esc(it.name)+'</span><em>'+sz(it.size||0)+'</em></a>'}).join('');
+  }catch(er){L.innerHTML='Список файлов здесь не открылся. Нажмите «Открыть на Яндекс Диске» ниже: откроется папка «'+esc(f||'')+'».'}
+}
 function filesOf(e){const ps=passOf(e);if(!ps)return null;if(ps.yd)return YD_PK+'/Паспорта/'+encodeURIComponent(ps.n);return PASSL[ps.n0]||null}
 function passExtra(e){for(const k in (S.pass||{})){const p=S.pass[k];if((p.eqIds||[]).includes(e.id))return{n:k,m:'',c:[p.c,p.w?'масса '+p.w:''].filter(Boolean).join('; '),p:p.p||'',g:p.g||'',tz:p.tz||'',photo:PIMG[k+':photo']||null,draw:PIMG[k+':draw']||null,yd:1}}return null}
 function renderPassList(){
