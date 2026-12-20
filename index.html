@@ -231,7 +231,7 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
 .thm svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #saveSt{display:inline-block;vertical-align:middle;width:8px;height:8px;border-radius:50%;margin-left:6px;background:#aaa;font-size:0;overflow:hidden;color:transparent;cursor:help;opacity:1}#saveSt.ok{background:#34c759}#saveSt.bad{background:#ff3b30}#saveSt.wait{background:#aaa}
 </style>
-<script>window.BUILD='1797721940';if(location.protocol.startsWith('http'))fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==window.BUILD&&sessionStorage.getItem('vr')!==v){sessionStorage.setItem('vr',v);location.replace(location.pathname+'?v='+v)}}).catch(()=>{});</script>
+<script>window.BUILD='1797752870';if(location.protocol.startsWith('http'))fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==window.BUILD&&sessionStorage.getItem('vr')!==v){sessionStorage.setItem('vr',v);location.replace(location.pathname+'?v='+v)}}).catch(()=>{});</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -1370,11 +1370,12 @@ async function updatePassports(){
   S.passChecked=Date.now();persist();say('Готово: обработано '+todo.length+'. Проверьте привязку к позициям склада ниже.');renderPassList();
 }
 async function loadPassImgs(){for(const k in (S.pass||{}))for(const t of ['photo','draw'])if(S.pass[k][t]&&!PIMG[k+':'+t]){try{const u=await IDB.get('pass:'+k+':'+t);if(u)PIMG[k+':'+t]=u}catch(e){}}}
+function ydClient(f){return f?'https://disk.360.yandex.ru/client/aa/d_yXcZqXR1-yIE5w/'+encodeURIComponent('Паспорта')+'/'+encodeURIComponent(f):''}
 function folderOf(e){const ps=passOf(e);if(!ps)return null;if(ps.yd)return ps.n;const u=PASSL[ps.n0];if(!u)return null;try{return decodeURIComponent(u.split('/Паспорта/')[1]||u.split('/%D0%9F%D0%B0%D1%81%D0%BF%D0%BE%D1%80%D1%82%D0%B0/')[1]||'')}catch(er){return null}}
 async function showFiles(e,url){
   const f=folderOf(e);let box=$('fdlg');if(!box){box=document.createElement('div');box.id='fdlg';document.body.appendChild(box)}
   const close=()=>{box.classList.remove('on');box.innerHTML=''};
-  box.innerHTML='<div class="fin" role="dialog" aria-label="Файлы оборудования"><div class="fhd"><b>'+esc(f||e.name)+'</b><button class="icon" data-fx aria-label="Закрыть">✕</button></div><div class="fls mut">Загружаю список файлов…</div><div class="fft"><a href="'+esc(url)+'" target="_blank" rel="noopener">Открыть на Яндекс Диске ↗</a></div></div>';
+  box.innerHTML='<div class="fin" role="dialog" aria-label="Файлы оборудования"><div class="fhd"><b>'+esc(f||e.name)+'</b><button class="icon" data-fx aria-label="Закрыть">✕</button></div><div class="fls mut">Загружаю список файлов…</div><div class="fft"><a href="'+esc(ydClient(f)||url)+'" target="_blank" rel="noopener">Открыть папку в Яндекс Диске ↗</a>'+(f?' &nbsp;<a class="mut" href="'+esc(url)+'" target="_blank" rel="noopener">публичная ссылка</a>':'')+'</div></div>';
   box.classList.add('on');box.onclick=ev=>{if(ev.target===box||ev.target.closest('[data-fx]'))close()};
   document.addEventListener('keydown',function k(ev){if(ev.key==='Escape'){close();document.removeEventListener('keydown',k)}});
   const L=box.querySelector('.fls');
@@ -1383,7 +1384,13 @@ async function showFiles(e,url){
     const sz=b=>b>1e6?(b/1e6).toFixed(1).replace('.',',')+' МБ':Math.round(b/1e3)+' КБ';
     L.classList.remove('mut');
     L.innerHTML=items.map(it=>{const ext=(it.name.split('.').pop()||'').toLowerCase();const img=/^(jpe?g|png|webp)$/.test(ext)&&it.preview;
-      return '<a class="fit" href="'+esc(it.file)+'" target="_blank" rel="noopener">'+(img?'<img alt="" src="'+esc(it.preview.replace(/size=[^&]*/,'size=M'))+'">':'<i>'+esc(ext.toUpperCase().slice(0,4))+'</i>')+'<span>'+esc(it.name)+'</span><em>'+sz(it.size||0)+'</em></a>'}).join('');
+      return '<a class="fit" data-yp="'+esc(it.path||'')+'" href="'+esc(it.file)+'" target="_blank" rel="noopener">'+(img?'<img alt="" src="'+esc(it.preview.replace(/size=[^&]*/,'size=M'))+'">':'<i>'+esc(ext.toUpperCase().slice(0,4))+'</i>')+'<span>'+esc(it.name)+'</span><em>'+sz(it.size||0)+'</em></a>'}).join('');
+    L.querySelectorAll('[data-yp]').forEach(a=>a.addEventListener('click',async ev=>{if(!a.dataset.yp)return;ev.preventDefault();
+      const em=a.querySelector('em'),old=em?em.textContent:'';if(em)em.textContent='скачиваю…';
+      const go=u=>{const x=document.createElement('a');x.href=u;x.rel='noopener';document.body.appendChild(x);x.click();x.remove()};
+      try{const r=await fetch('https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key='+encodeURIComponent(YD_PK)+'&path='+encodeURIComponent(a.dataset.yp));const j=await r.json();if(!j.href)throw 0;go(j.href)}
+      catch(x){window.open(a.href,'_blank','noopener')}
+      setTimeout(()=>{if(em)em.textContent=old},2500)}));
   }catch(er){L.innerHTML='Список файлов здесь не открылся. Нажмите «Открыть на Яндекс Диске» ниже: откроется папка «'+esc(f||'')+'».'}
 }
 function filesOf(e){const ps=passOf(e);if(!ps)return null;if(ps.yd)return 'https://disk.360.yandex.ru/d/yXcZqXR1-yIE5w/'+encodeURIComponent('Паспорта')+'/'+encodeURIComponent(ps.n);return PASSL[ps.n0]||null}
