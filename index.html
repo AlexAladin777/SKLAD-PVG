@@ -230,8 +230,9 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
 #fdlg .fin.wide{width:min(1100px,95vw);max-height:86vh}.whtab{overflow:auto}.whtab table{border-collapse:collapse;width:100%;font-size:13px}.whtab th{position:sticky;top:0;background:var(--card);text-align:left;padding:7px 10px;font-weight:600;border-bottom:1px solid var(--line)}.whtab td{padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}.whtab td.n{text-align:right;font-variant-numeric:tabular-nums}.lnk{border:0;background:none;padding:0;min-height:0;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;text-align:left;font:inherit}
 .thm svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #saveSt{display:inline-block;vertical-align:middle;width:8px;height:8px;border-radius:50%;margin-left:6px;background:#aaa;font-size:0;overflow:hidden;color:transparent;cursor:help;opacity:1}#saveSt.ok{background:#34c759}#saveSt.bad{background:#ff3b30}#saveSt.wait{background:#aaa}
+#fdlg .fin{width:min(780px,94vw);max-height:90vh;display:flex;flex-direction:column}#fdlg .fdoc{overflow:auto;padding:4px 16px 14px;border-top:1px solid var(--line);font-size:13px;line-height:1.45;max-height:60vh}#fdlg .fdoc .fdh{font-weight:600;margin:10px 0 6px}#fdlg .fdoc h4{margin:12px 0 4px;font-size:13px}#fdlg .fdoc p{margin:4px 0}#fdlg .fdoc table{border-collapse:collapse;width:100%;margin:6px 0}#fdlg .fdoc td{border:1px solid var(--line);padding:4px 6px;vertical-align:top}#fdlg .fnew{background:#fff4c2;color:#5c4400;padding:6px 8px;border-radius:6px}
 </style>
-<script>window.BUILD='1797786914';if(location.protocol.startsWith('http'))fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==window.BUILD&&sessionStorage.getItem('vr')!==v){sessionStorage.setItem('vr',v);location.replace(location.pathname+'?v='+v)}}).catch(()=>{});</script>
+<script>window.BUILD='1797789484';if(location.protocol.startsWith('http'))fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==window.BUILD&&sessionStorage.getItem('vr')!==v){sessionStorage.setItem('vr',v);location.replace(location.pathname+'?v='+v)}}).catch(()=>{});</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -1328,6 +1329,18 @@ function passFields(txt){
   if(lines.length)o.c=lines.slice(0,5).map(s=>s.replace(/\s*[|\t]+\s*/g,': ').replace(/:\s*:/g,':')).join('; ');
   return o;
 }
+async function docxHtml(buf){
+  await loadScript(JSZ);const z=await JSZip.loadAsync(buf);const xml=await z.file('word/document.xml')?.async('string')||'';
+  const d=new DOMParser().parseFromString(xml,'application/xml');const body=d.getElementsByTagName('w:body')[0];if(!body)return'';
+  const txt=n=>{let s='';const w=x=>{for(const c of x.childNodes){if(c.nodeName==='w:t')s+=c.textContent;else if(c.nodeName==='w:tab')s+=' ';else if(c.nodeName==='w:br')s+='\n';else if(c.childNodes&&c.nodeName!=='w:tbl')w(c)}};w(n);return s};
+  const para=pn=>{const t=txt(pn).trim();if(!t)return'';const st=(pn.getElementsByTagName('w:pStyle')[0]||{getAttribute:()=>''}).getAttribute('w:val')||'';const b=/heading|заголов|title|^[1-3]$/i.test(st)||[...pn.getElementsByTagName('w:r')].every(r=>r.getElementsByTagName('w:b').length);
+    return b&&t.length<120?'<h4>'+esc(t)+'</h4>':'<p>'+esc(t).replace(/\n/g,'<br>')+'</p>'};
+  let out='';
+  for(const n of body.children){
+    if(n.nodeName==='w:p')out+=para(n);
+    else if(n.nodeName==='w:tbl'){out+='<table>';for(const tr of n.children){if(tr.nodeName!=='w:tr')continue;out+='<tr>';for(const tc of tr.children){if(tc.nodeName!=='w:tc')continue;const ps=[...tc.children].filter(x=>x.nodeName==='w:p').map(x=>esc(txt(x).trim())).filter(Boolean);out+='<td>'+ps.join('<br>')+'</td>'}out+='</tr>'}out+='</table>'}
+  }
+  return out}
 async function parseDocx(buf){
   await loadScript(JSZ);const z=await JSZip.loadAsync(buf);const xml=await z.file('word/document.xml')?.async('string')||'';
   const txt=xml.replace(/<\/w:tc>/g,' | ').replace(/<\/w:p>/g,'\n').replace(/<w:tab\/>/g,'\t').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"');
@@ -1388,6 +1401,13 @@ async function showFiles(e,url){
     L.classList.remove('mut');
     L.innerHTML=items.map(it=>{const ext=(it.name.split('.').pop()||'').toLowerCase();const img=/^(jpe?g|png|webp)$/.test(ext)&&it.preview;
       return '<a class="fit" data-yp="'+esc(it.path||'')+'" href="'+esc(it.file)+'" target="_blank" rel="noopener">'+(img?'<img alt="" src="'+esc((it.path?it.preview.replace(/size=[^&]*/,'size=M'):it.preview))+'">':'<i>'+esc(ext.toUpperCase().slice(0,4))+'</i>')+'<span>'+esc(it.name)+'</span><em>'+sz(it.size||0)+'</em></a>'}).join('');
+    /* show the current content of the Word passport (or our data if there is none) */
+    const dx=items.find(it=>/\.docx$/i.test(it.name)&&!/^~/.test(it.name));const sec=document.createElement('div');sec.className='fdoc';L.after(sec);
+    if(dx){sec.innerHTML='<div class="mut">Загружаю «'+esc(dx.name)+'»…</div>';
+      try{const r=await fetch(dx.file);if(!r.ok)throw 0;const html=await docxHtml(await r.arrayBuffer());sec.innerHTML='<div class="fdh">Содержание «'+esc(dx.name)+'»</div>'+(html||'<p class="mut">Документ пустой</p>');
+        if(loc.length)ydList(YD_ROOT+'/'+f).then(ls=>{const y=ls.find(x=>x.name===dx.name);if(y&&y.size!==dx.size)sec.insertAdjacentHTML('afterbegin','<p class="fnew">На Диске этот файл изменён. Здесь показана прошлая копия: напишите Claude, чтобы обновить.</p>')}).catch(()=>{})}
+      catch(x){sec.innerHTML='<p class="mut">Не удалось открыть «'+esc(dx.name)+'».</p>'}}
+    else{const ps=passOf(e);if(ps&&(ps.c||ps.g||ps.p)){const row=(k,v)=>v?'<tr><td>'+k+'</td><td>'+esc(v)+'</td></tr>':'';sec.innerHTML='<div class="fdh">Характеристики (Word-паспорта в папке нет, данные из таблицы оборудования)</div><table>'+row('Модель',ps.m)+row('Характеристики',ps.c)+row('Питание',ps.p)+row('Габариты',ps.g)+'</table>'}else sec.remove()}
     L.querySelectorAll('[data-yp]').forEach(a=>a.addEventListener('click',async ev=>{if(!a.dataset.yp)return;ev.preventDefault();
       const em=a.querySelector('em'),old=em?em.textContent:'';if(em)em.textContent='скачиваю…';
       const go=u=>{const x=document.createElement('a');x.href=u;x.rel='noopener';document.body.appendChild(x);x.click();x.remove()};
