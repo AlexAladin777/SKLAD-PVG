@@ -233,7 +233,7 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
 #fdlg .fin{width:min(780px,94vw);max-height:90vh;display:flex;flex-direction:column}#fdlg .fdoc{overflow:auto;padding:4px 16px 14px;border-top:1px solid var(--line);font-size:13px;line-height:1.45;max-height:60vh}#fdlg .fdoc .fdh{font-weight:600;margin:10px 0 6px}#fdlg .fdoc h4{margin:12px 0 4px;font-size:13px}#fdlg .fdoc p{margin:4px 0}#fdlg .fdoc table{border-collapse:collapse;width:100%;margin:6px 0}#fdlg .fdoc td{border:1px solid var(--line);padding:4px 6px;vertical-align:top}#fdlg .fnew{background:#fff4c2;color:#5c4400;padding:6px 8px;border-radius:6px}
 #fdlg .finv{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:12px;color:var(--mut)}#fdlg .finv b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
 </style>
-<script>window.BUILD='1798150838';if(location.protocol.startsWith('http'))fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==window.BUILD&&sessionStorage.getItem('vr')!==v){sessionStorage.setItem('vr',v);location.replace(location.pathname+'?v='+v)}}).catch(()=>{});</script>
+<script>window.BUILD='1798151275';if(location.protocol.startsWith('http'))fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==window.BUILD&&sessionStorage.getItem('vr')!==v){sessionStorage.setItem('vr',v);location.replace(location.pathname+'?v='+v)}}).catch(()=>{});</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -1671,7 +1671,7 @@ $('fNewProj').onchange=e=>{newProjectFile(e.target.files[0]);e.target.value=''};
 $('fPres').onchange=e=>{handlePresFile(e.target.files[0]);e.target.value=''};
 $('fEq').onchange=e=>{importEq(e.target.files[0]);e.target.value=''};
 
-function renderAll(){renderPres();renderFound();renderTree();renderEq();if(!$('vRes').hidden)renderRes()}
+function renderAll(){renderPres();renderFound();renderTree();renderEq();if(!$('vRes').hidden)renderRes();if(!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#passList')))renderPassList()}
 {const R=$('refs');
 R.addEventListener('dragover',ev=>{if(!drag||!curZone)return;ev.preventDefault();ev.dataTransfer.dropEffect='copy';R.classList.add('over')});
 R.addEventListener('dragleave',ev=>{if(!R.contains(ev.relatedTarget))R.classList.remove('over')});
