@@ -1,0 +1,374 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Окна в тумане</title>
+<style>html,body{touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;margin:0;height:100%;background:#0b0e14;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif;color:#eef2f6}
+body{display:grid;place-items:center}canvas{display:block;touch-action:none;cursor:none}#c,#x{display:none}
+#d{position:fixed;left:8px;top:8px;font:13px/1.4 Consolas,monospace;color:#fff;background:#0009;padding:6px 9px;white-space:pre;display:none}
+#s{padding:24px;max-width:420px;box-sizing:border-box}#s h1{font-weight:400;font-size:32px;margin:0 0 12px}#s p{margin:0 0 24px;line-height:1.5;color:#b9c4d0}
+button{font:inherit;cursor:pointer}#s button{display:block;width:100%;margin:0 0 12px;padding:18px 20px;border:0;border-radius:12px;background:#dfe7ee;color:#17202b;font-size:19px;text-align:left}#s small{display:block;font-size:15px;color:#4c5b6b;margin-top:4px}
+#x{position:fixed;right:12px;top:12px;z-index:9;padding:10px 14px;border:0;border-radius:10px;background:#0008;color:#fff;font-size:15px}</style></head><body>
+<div id="s"><h1>Окна в тумане</h1><p id="t">Выберите окно и протрите запотевшее стекло мышью или пальцем. Со звуком интереснее.</p><div id="b"><button data-n="1">Окно 1<small>Исток Волги и Калязинская колокольня</small></button><button data-n="2">Окно 2<small>Староволжский мост и Стрелка</small></button></div></div>
+<canvas id="c"></canvas><div id="d"></div><button id="x">Другое окно</button>
+
+<script>// Настройки экранов и объектов. После правки обновите страницу (F5).
+window.CONFIG = {
+  // Размер в мм задаёт пропорции окна. Можно менять под любые экраны, видео кадрируется само.
+  screens: {
+    1: { mm: [1700, 3000], objects: ['obj1', 'obj2'] },
+    2: { mm: [1600, 2650], objects: ['obj3', 'obj4'] },
+  },
+  // a: зацикленный пейзаж со статичной камерой; b: преображённый вид с пролётом.
+  // Пока файла нет, показывается временная рисованная сцена (temp).
+  objects: {
+    obj1: { a: 'media/obj1_a.mp4', b: 'media/obj1_b.mp4', music: 'media/obj1.mp3', temp: 0 },
+    obj2: { a: 'media/obj2_a.mp4', b: 'media/obj2_b.mp4', music: 'media/obj2.mp3', temp: 1 },
+    obj3: { a: 'media/obj3_a.mp4', b: 'media/obj3_b.mp4', music: 'media/obj3.mp3', temp: 2 },
+    obj4: { a: 'media/obj4_a.mp4', b: 'media/obj4_b.mp4', music: 'media/obj4.mp3', temp: 3 },
+  },
+  renderHeight: 1920,      // высота кадра в пикселях
+  palmMm: 190,             // радиус следа ладони
+  openShare: 0.52,         // какую долю надо открыть, чтобы началось преображение
+  // Зона, где считается доля (0 низ, 1 верх): до верха экрана в 3 м рукой не достать.
+  reach: [0.10, 0.72],
+  fogBackAfter: 6,         // через сколько секунд без руки туман начинает возвращаться
+  fogBackSlow: 14,         // за сколько секунд он тогда затягивает стекло
+  tempFlight: 16,          // длительность пролёта у временной сцены
+  hint: true,              // огонёк, который в ожидании показывает, что стекло можно протереть
+  particles: 1,            // количество волшебной пыли: 0 нет, 1 обычно, 2 вдвое больше
+  volume: 0.8,             // общая громкость, 0 без звука
+  sound: { river: 0.5, hand: 0.8, magic: 0.9, fog: 0.6, music: 0.9 },
+  input: { flipX: false, flipY: false }, // если лидар зеркалит координаты
+};
+</script><script>window.SH = (() => {
+const N = `
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+vec2 h22(vec2 p){float n=h21(p);return vec2(n,h21(p+n+17.1));}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);
+ return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}return s/.97;}
+`;
+const H = `#version 300 es
+precision highp float;precision highp int;in vec2 uv;out vec4 o;`;
+return {
+vs:`#version 300 es
+in vec2 p;out vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0,1);}`,
+
+// ---- видео с кадрированием и мягким стыком петли
+video:H+`uniform sampler2D t0,t1;uniform float k;uniform vec4 crop;void main(){vec2 q=crop.xy+uv*crop.zw;q.y=1.-q.y;
+o=vec4(mix(texture(t0,q).rgb,texture(t1,q).rgb,k),1);}`,
+
+// ---- временная рисованная сцена
+temp:H+N+`uniform float t,look,seed,asp,fly;
+float box(vec2 p,vec2 b){p=abs(p)-b;return max(p.x,p.y);}
+float dome(vec2 p,float r){float w=r*(1.15*sqrt(max(0.,1.-pow(abs(p.y/r-.35)/1.1,2.)))) ;float a=abs(p.x)-(p.y>r*.6?r*.75*pow(max(0.,1.-(p.y/r-.6)/1.5),1.7)+.0015:w);return (p.y<-.6*r||p.y>r*2.5)?1.:a;}
+float church(vec2 p){float d=box(p-vec2(0,.05),vec2(.055,.05));d=min(d,box(p-vec2(0,.125),vec2(.017,.03)));d=min(d,dome(p-vec2(0,.165),.021));
+ d=min(d,box(p-vec2(0,.235),vec2(.0012,.016)));d=min(d,box(p-vec2(0,.238),vec2(.007,.0012)));
+ if(seed>.5){d=min(d,box(p-vec2(.12,.075),vec2(.017,.075)));d=min(d,dome(p-vec2(.12,.165),.017));}
+ if(seed>1.5){d=min(d,box(p-vec2(-.1,.05),vec2(.014,.05)));d=min(d,dome(p-vec2(-.1,.112),.013));}return d;}
+vec3 sky(vec2 p){vec3 a=mix(vec3(.80,.74,.78),vec3(.42,.52,.72),smoothstep(.42,1.,p.y));vec3 b=mix(vec3(1.,.66,.34),vec3(.18,.16,.42),smoothstep(.42,.95,p.y));
+ vec3 c=mix(a,b,look);vec2 s=vec2(asp*(.32+.12*seed),.60);float d=length(p-s);c+=mix(vec3(.25,.2,.16),vec3(1.,.6,.25),look)*exp(-d*7.)+smoothstep(.035,.03,d)*.5;
+ float cl=fbm(p*vec2(3.,8.)+vec2(t*.02,seed*9.));c=mix(c,mix(vec3(.9),vec3(1.,.55,.5),look),smoothstep(.5,.85,cl)*.55);
+ if(look>.0){vec2 g=floor(p*90.);float st=step(.985,h21(g))*smoothstep(.65,1.,p.y)*smoothstep(.2,.05,length(fract(p*90.)-.5));c+=look*st*(.5+.5*sin(t*2.+h21(g+3.)*40.));}return c;}
+vec3 land(vec2 p){vec3 c=sky(p);for(int i=0;i<4;i++){float f=float(i);float h=.50-.018*f+.05*fbm(vec2(p.x*(2.+f*1.6)+f*5.+seed*13.,f))+.012*f*vn(vec2(p.x*60.,f));
+  vec3 g=mix(mix(vec3(.55,.62,.68),vec3(.16,.27,.2),f/3.),mix(vec3(.75,.42,.42),vec3(.22,.13,.2),f/3.),look);c=mix(c,g,smoothstep(.002,-.002,p.y-h));
+  if(i==1){vec2 q=p-vec2(asp*.56,.525);float d=church(q);vec3 w=mix(vec3(.93,.93,.95),vec3(1.,.8,.55),look)*(.75+.35*smoothstep(.05,-.05,q.x));w=mix(w,mix(vec3(.3,.36,.45),vec3(1.,.72,.2),look),step(.15,q.y));c=mix(c,w,smoothstep(.0012,-.0012,d));}}
+ return c;}
+void main(){vec2 p=vec2(uv.x*asp,uv.y);float z=mix(1.,.38,fly);vec2 fc=vec2(asp*.56,.60);p=fc+(p-fc)*z;p.x+=sin(fly*3.)*.05*fly;float w=.465;vec3 c;
+ if(p.y>w)c=land(p);else{float d=w-p.y;vec2 r=vec2(p.x+(vn(vec2(p.x*14.,d*90.-t*.8))-.5)*.03*(.2+d*3.),w+d*.92+(vn(vec2(p.x*8.,d*60.+t))-.5)*.02);
+  c=land(r)*mix(vec3(.78,.84,.9),vec3(.95,.8,.8),look);c+=smoothstep(.78,1.,vn(vec2(p.x*40.,d*240.-t*1.4)))*.2;}
+ o=vec4(c*1.02,1);}`,
+
+// ---- течение воздуха
+adv:H+N+`uniform sampler2D v;uniform float dt,t,asp;uniform int n;uniform vec4 hs[10];uniform vec4 hv[10];uniform vec4 wave;
+void main(){vec2 u=texture(v,uv-texture(v,uv).xy*dt/vec2(asp,1)).xy*exp(-dt*.9);vec2 p=vec2(uv.x*asp,uv.y);
+ for(int i=0;i<n;i++){vec2 a=hs[i].xy,b=hs[i].zw,q=b-a;float k=clamp(dot(p-a,q)/max(dot(q,q),1e-7),0.,1.);vec2 d=p-a-q*k;float r=hv[i].z*1.25;float w=exp(-dot(d,d)/(r*r));
+  u+=(hv[i].xy*7.+normalize(d+1e-5)*.5*length(hv[i].xy))*w*dt*hv[i].w;}
+ float e=.01;vec2 q=p*3.+t*.07;float a=fbm(q+vec2(0,e))-fbm(q-vec2(0,e)),b=fbm(q+vec2(e,0))-fbm(q-vec2(e,0));u+=vec2(a,-b)/(2.*e)*.018*dt;
+ if(wave.w>0.){vec2 d=p-wave.xy;float l=length(d);u+=d/max(l,.01)*exp(-pow((l-wave.z)/.09,2.))*wave.w*dt*2.5;}
+ o=vec4(clamp(u,-1.6,1.6),0,1);}`,
+div:H+`uniform sampler2D v;uniform vec2 px;uniform float asp;void main(){float l=texture(v,uv-vec2(px.x,0)).x,r=texture(v,uv+vec2(px.x,0)).x,b=texture(v,uv-vec2(0,px.y)).y,t=texture(v,uv+vec2(0,px.y)).y;o=vec4(.5*(r-l+t-b),0,0,1);}`,
+prs:H+`uniform sampler2D q,d;uniform vec2 px;void main(){float s=texture(q,uv-vec2(px.x,0)).x+texture(q,uv+vec2(px.x,0)).x+texture(q,uv-vec2(0,px.y)).x+texture(q,uv+vec2(0,px.y)).x;o=vec4((s-texture(d,uv).x)*.25,0,0,1);}`,
+grd:H+`uniform sampler2D v,q;uniform vec2 px;void main(){vec2 g=.5*vec2(texture(q,uv+vec2(px.x,0)).x-texture(q,uv-vec2(px.x,0)).x,texture(q,uv+vec2(0,px.y)).x-texture(q,uv-vec2(0,px.y)).x);
+ vec2 u=texture(v,uv).xy-g;vec2 e=smoothstep(vec2(0),px*3.,uv)*smoothstep(vec2(0),px*3.,1.-uv);o=vec4(u*e.x*e.y,0,1);}`,
+
+// ---- туман на стекле: r туман, g свежий след, b золото, a направление следа
+fog:H+N+`uniform sampler2D m,v;uniform float dt,t,asp,back,clear;uniform int n;uniform vec4 hs[10];uniform vec4 hv[10];
+void main(){vec2 p=vec2(uv.x*asp,uv.y);vec2 u=texture(v,uv).xy;vec4 s=texture(m,uv),a=texture(m,uv-u*dt*.55/vec2(asp,1));
+ float r=mix(s.r,a.r,.9),g=s.g*exp(-dt*.42),b=a.b*exp(-dt*1.25),an=s.a;
+ for(int i=0;i<n;i++){vec2 A=hs[i].xy,q=hs[i].zw-A;float k=clamp(dot(p-A,q)/max(dot(q,q),1e-7),0.,1.);float R=hv[i].z;
+  float d=length(p-A-q*k)/R+(fbm(p*9.+t*.25)-.5)*.75;float w=smoothstep(1.25,.25,d)*hv[i].w;
+  r-=w*dt*9.;g=max(g,w*.95);float e=smoothstep(1.55,1.,d)*smoothstep(.35,1.,d);b=max(b,e*hv[i].w*min(1.,length(hv[i].xy)*2.5));
+  if(w>.25&&dot(hv[i].xy,hv[i].xy)>1e-5){vec2 c=normalize(hv[i].xy);if(c.x<0.)c=-c;an=mix(an,c.y*.5+.5,w*.5);}}
+ float nz=fbm(p*3.5+vec2(t*.05,-t*.03));float edge=1.-min(min(uv.x*asp,(1.-uv.x)*asp),min(uv.y,1.-uv.y))/(asp*.5);
+ r+=back*dt*(.35+1.3*nz+.9*edge*edge);r-=clear*dt*(.5+nz);
+ o=vec4(clamp(r,0.,1.),clamp(g,0.,1.),clamp(b,0.,1.),an);}`,
+
+// ---- сборка кадра
+mix:H+N+`uniform sampler2D A,B,m,v;uniform float t,asp,blend,glow;uniform vec4 wave;uniform vec2 res;
+vec3 blur(sampler2D s,vec2 q,float f){if(f<.02)return texture(s,q).rgb;float l=f*3.7;float R=f*.025;vec3 c=vec3(0);float a=h21(gl_FragCoord.xy)*.5;
+ for(int i=0;i<10;i++){float k=sqrt((float(i)+.5)/10.);a+=2.39996;c+=textureLod(s,clamp(q+vec2(cos(a)/asp,sin(a))*k*R,.001,.999),l).rgb;}return c/10.;}
+// капли и потёки: xy наклон, z покрытие
+vec3 drops(vec2 p,float f){vec3 r=vec3(0);
+ for(int L=0;L<2;L++){float s=L==0?46.:88.;vec2 g=p*s,i=floor(g),q=fract(g)-.5;vec2 h=h22(i+float(L)*31.);float z=h21(i+5.7);float R=(.07+.27*z*z*z)*step(L==0?.5:.62,h.x)*smoothstep(.25,.6,vn(p*7.+float(L)*4.));
+  float life=fract(t*.018*(.5+z)+h.y);R*=smoothstep(0.,.25,life)*smoothstep(1.,.86,life);vec2 d=q-(h-.5)*.45;float l=length(d*vec2(1.,.88));float k=smoothstep(R,R*.75,l)*step(.01,R);r.xy+=d/max(R,.02)*k;r.z=max(r.z,k);}
+ {float s=15.;float c=floor(p.x*s);float h=h21(vec2(c,3.));if(h>.38){float x=fract(p.x*s)-.5;float sp=.018+.05*h21(vec2(c,8.));float y=1.15-1.3*fract(t*sp+h*7.);x+=(vn(vec2(p.y*16.,c))-.5)*.36;
+   float tail=smoothstep(.0,.03,p.y-y)*smoothstep(.62,.0,p.y-y);float w=.045*(.6+.4*vn(vec2(p.y*70.,c)));float k=smoothstep(w,w*.4,abs(x))*tail;r.x+=x/w*k*.6;r.z=max(r.z,k*.75);
+   vec2 d=vec2(x/s,(p.y-y)*.72)*150.;float l=length(d);float hd=smoothstep(1.,.7,l);r.xy+=d*hd;r.z=max(r.z,hd);}}
+ r*=smoothstep(.35,.85,f);return r;}
+// круглые мерцающие искорки
+float twk(vec2 g){vec2 i=floor(g),h=h22(i);vec2 d=fract(g)-.5-(h-.5)*.6;float a=pow(.5+.5*sin(t*(2.+h.x*3.)+h.y*40.),6.);return smoothstep(.62,1.,h21(i+9.1))*a*(exp(-dot(d,d)*160.)+exp(-dot(d,d)*22.)*.22)*1.6;}
+void main(){vec2 p=vec2(uv.x*asp,uv.y);vec4 M=texture(m,uv);vec2 vel=texture(v,uv).xy;float t1=t*.05;
+ vec2 wq=vec2(fbm(p*2.1+vec2(t1,-t1*.6)),fbm(p*2.1+vec2(5.2-t1*.7,1.3+t1)));float n=fbm(p*2.6+wq*1.9-vel*.12+vec2(t1*.5,0));float n2=fbm(p*6.5+wq*3.-vec2(t1*1.4,t1*.4)-vel*.2);
+ float e0=M.r*(1.-M.r)*4.;float f=clamp(M.r+(n2-.5)*.75*e0,0.,1.);f=smoothstep(.02,.98,f);
+ vec3 D=drops(p,f);float dir=M.a*2.-1.;vec2 dr=vec2(sqrt(max(0.,1.-dir*dir)),dir),pr=vec2(-dr.y,dr.x);
+ float st=fbm(vec2(dot(p,pr)*95.,dot(p,dr)*3.5));float smear=M.g*(1.-f)*smoothstep(.42,.8,st);
+ vec2 q=uv+D.xy*D.z*-.012+pr/vec2(asp,1)*(st-.5)*M.g*(1.-f)*.007;float fl=f*(1.-D.z*.85);
+ // фронт преображения
+ float dw=length(p-wave.xy)+(n2-.5)*.10;float w=blend;float ring=0.;
+ if(wave.w>0.){w=smoothstep(wave.z+.02,wave.z-.07,dw);ring=exp(-pow((dw-wave.z)/.034,2.))*wave.w;q+=normalize(p-wave.xy+1e-4)/vec2(asp,1)*ring*-.035;}
+ vec3 c;if(w<.002)c=blur(A,q,fl);else if(w>.998)c=blur(B,q,fl);else c=mix(blur(A,q,fl),blur(B,q,fl),w);
+ // туман берёт цвет самого пейзажа
+ vec3 amb=mix(textureLod(A,mix(uv,vec2(.5),.35),7.).rgb,textureLod(B,mix(uv,vec2(.5),.35),7.).rgb,w);float lum=dot(amb,vec3(.3,.59,.11));
+ vec3 lo=mix(amb,vec3(.50,.59,.78)*(.66+lum*.5),.74),hi=mix(vec3(.93,.95,1.),amb*1.35,.20)*(.74+.36*lum);
+ vec3 fc=mix(lo,hi,smoothstep(.28,.74,n*.72+n2*.28));float al=f*(.34+.54*smoothstep(.24,.72,n))*(1.-D.z*.6);
+ c=mix(c,fc,al);
+ // светлый край, следы ладони, блики капель
+ float rim=f*(1.-f)*4.;c+=vec3(.75,.84,1.)*rim*.10*(.4+n2);c+=smear*.16;
+ c+=D.z*(smoothstep(.2,.9,dot(normalize(vec3(D.xy,.6)),normalize(vec3(-.5,.7,.5))))*.22);c-=D.z*.03;
+ // золотое свечение
+ float sp=twk(p*70.)+twk(p*39.+4.)*.8;vec3 gold=vec3(1.,.77,.40);c+=gold*M.b*(.20+.5*n2*n2+sp);c+=gold*ring*(.26+.2*n2+sp)+vec3(1.,.92,.78)*pow(ring,5.)*.22;c+=gold*glow*.10;
+ vec2 z=uv-.5;c*=1.-dot(z,z)*.28;c=c/(1.+max(vec3(0),c-.85)*.55);o=vec4(c+(h21(gl_FragCoord.xy+fract(t))-.5)/255.,1);}`,
+
+// ---- волшебная пыль: состояние каждой частицы живёт в текстуре, её несёт тот же воздух, что и туман
+pu:`#version 300 es
+precision highp float;precision highp int;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;`+N+`
+uniform sampler2D s0,s1,v,m,B;uniform float dt,t,asp,eH,eR,eA,eO,lift;uniform int n;uniform vec4 hs[10];uniform vec4 hv[10];uniform vec4 wave;
+float lm(vec2 q){return dot(textureLod(B,q,2.).rgb,vec3(.3,.59,.11));}
+void main(){ivec2 c=ivec2(gl_FragCoord.xy);vec4 a=texelFetch(s0,c,0),b=texelFetch(s1,c,0);vec2 id=gl_FragCoord.xy;
+ if(b.x<b.y){b.x+=dt;vec2 q=a.xy/vec2(asp,1);vec2 w=texture(v,q).xy;float ph=h21(id)*6.28;
+  vec2 cu=vec2(vn(a.xy*7.+vec2(t*.3,ph))-.5,vn(a.xy*7.+vec2(ph,t*.27))-.5);
+  a.zw+=(w*.75-a.zw)*(1.-exp(-dt*3.2))*step(.02,length(w));a.zw+=cu*dt*.34+vec2(0,lift*dt*(.4+h21(id+3.)));a.zw*=exp(-dt*1.1);
+  if(wave.w>0.){vec2 d=a.xy-wave.xy;float l=max(length(d),.02);a.zw+=vec2(-d.y,d.x)/l*dt*.45*exp(-pow((l-wave.z)/.16,2.));}
+  a.xy+=a.zw*dt;}
+ else{vec2 r=h22(id+fract(t)*vec2(311.,173.)),r2=h22(id*1.7+fract(t*1.31)*vec2(97.,241.));float k=r.x;b=vec4(1.,0,0,0);
+  if(n>0&&k<eH){int i=int(r2.x*float(n));vec4 S=hs[i],V=hv[i];float g=r.y*6.283,R=V.z*(.25+.95*sqrt(r2.y));vec2 d=vec2(cos(g),sin(g));
+   a=vec4(mix(S.xy,S.zw,h21(r*91.))+d*R,V.xy*.16+d*.05*h21(r2*77.));float z=h21(r+r2);b=vec4(0,.7+2.6*z*z,.0022+.010*pow(h21(r2+3.),5.),step(.72,h21(r+8.)));}
+  else if((k=r2.x)<eR){float g=r.y*6.283;vec2 d=vec2(cos(g),sin(g));vec2 p=wave.xy+d*(wave.z+(r2.y-.6)*.05);if(p.x>0.&&p.x<asp&&p.y>0.&&p.y<1.){a=vec4(p,d*.10+vec2(-d.y,d.x)*.12);b=vec4(0,.9+2.8*h21(r*5.),.0022+.013*pow(h21(r2+3.),4.),step(.7,h21(r+8.)));}}
+  else if(h21(r+r2*3.)<eO){vec2 q=r2;float e=.004;float g=abs(lm(q+vec2(e,0))-lm(q-vec2(e,0)))+abs(lm(q+vec2(0,e))-lm(q-vec2(0,e)));
+   float inr=length(q*vec2(asp,1)-wave.xy)<wave.z?1.:0.;if(g*inr>.10+.25*h21(r)){a=vec4(q*vec2(asp,1),(r-.5)*.012);b=vec4(0,1.1+1.6*h21(r2*9.),.0020+.004*h21(r+1.),0);}}
+  else if(h21(r2+r*7.)<eA){a=vec4(r2.x*asp,r.y,(r-.5)*.02);b=vec4(0,4.+5.*h21(r2*9.),.0020+.007*pow(h21(r+1.),6.),step(.6,h21(r+8.)));}}
+ o0=a;o1=b;}`,
+pv:`#version 300 es
+precision highp float;uniform sampler2D s0,s1,m;uniform float asp,H,t;out float a;out float s;out float z;void main(){int w=textureSize(s0,0).x;ivec2 c=ivec2(gl_VertexID%w,gl_VertexID/w);
+ vec4 p=texelFetch(s0,c,0),b=texelFetch(s1,c,0);float k=b.x/max(b.y,.001);if(b.x>=b.y){gl_Position=vec4(9);gl_PointSize=1.;return;}
+ float id=float(gl_VertexID);float tw=.5+.5*sin(t*(3.+fract(id*.137)*7.)+id);a=min(1.,k*7.)*pow(1.-k,1.3)*(.35+.65*tw*tw);s=b.w;
+ float px=b.z*H*(1.-.35*k);z=smoothstep(7.,22.,px);gl_PointSize=max(3.,px*2.2);a*=min(1.,px*2.2/3.);gl_Position=vec4(p.x/asp*2.-1.,p.y*2.-1.,0,1);}`,
+pf:`#version 300 es
+precision highp float;in float a;in float s;in float z;out vec4 o;void main(){vec2 d=gl_PointCoord*2.-1.;float l=length(d);float g=exp(-l*l*6.)*.5+exp(-l*l*45.)*1.1;
+ g+=z*(exp(-abs(d.x)*30.)*exp(-abs(d.y)*3.8)+exp(-abs(d.y)*30.)*exp(-abs(d.x)*3.8))*.6;g*=smoothstep(1.,.6,l);vec3 c=mix(vec3(1.,.70,.30),vec3(.80,.92,1.),s);o=vec4(min((c*g+vec3(1)*exp(-l*l*70.)*.35)*a,1.),0);}`
+};})();
+</script><script>
+const M = {}, TYPES = {"flac":"audio/flac","mp3":"audio/mpeg","mp4":"video/mp4"}, el = i => document.getElementById(i);
+async function get(f, on) {
+  const type = TYPES[f.split('.').pop()];
+  if (false) { const s = atob(el('m-' + f).textContent), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Blob([a], { type }); }
+  const r = await fetch('media/' + f); if (!r.ok) throw Error(f + ' ' + r.status);
+  const rd = r.body.getReader(), parts = []; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); on(value.length); } return new Blob(parts, { type });
+}
+const SIZE = {"ladon.flac":962653,"magiya.mp3":97009,"obj1.mp3":577196,"obj1_a.mp4":3866102,"obj1_b.mp4":6881099,"obj2.mp3":577196,"obj2_a.mp4":1625729,"obj2_b.mp4":5503238,"obj3.mp3":577196,"obj3_a.mp4":2306514,"obj3_b.mp4":6970107,"obj4.mp3":577196,"obj4_a.mp4":1974595,"obj4_b.mp4":6369795,"reka.flac":3054929,"tuman.mp3":121669};
+document.querySelectorAll('#b button').forEach(b => b.onclick = async () => {
+  const n = b.dataset.n, objs = CONFIG.screens[n].objects, files = ['reka.flac', 'ladon.flac', 'magiya.mp3', 'tuman.mp3', ...objs.flatMap(o => [o + '_a.mp4', o + '_b.mp4', o + '.mp3'])];
+  el('b').style.display = 'none'; const all = files.reduce((a, f) => a + SIZE[f], 0); let got = 0; el('t').textContent = 'Загружаю…';
+  try { await new Promise(r => setTimeout(r, 50)); await Promise.all(files.map(async f => { M[f] = URL.createObjectURL(await get(f, k => { got += k; el('t').textContent = 'Загружаю: ' + Math.min(100, Math.round(got / all * 100)) + '%'; })); })); }
+  catch (e) { el('t').textContent = 'Не загрузилось. Проверьте интернет и обновите страницу.'; console.log(String(e)); return; }
+  for (const o of objs) Object.assign(CONFIG.objects[o], { a: M[o + '_a.mp4'], b: M[o + '_b.mp4'], music: M[o + '.mp3'] });
+  window.OKNO_Q = 'screen=' + n + '&h=' + (matchMedia('(pointer:coarse)').matches ? 1280 : 1600) + (location.search.includes('debug') ? '&debug=1' : '');
+  el('s').remove(); el('c').style.display = 'block'; el('x').style.display = 'block'; START();
+});
+el('x').onclick = () => location.reload();
+function START() {
+(() => {
+const C = CONFIG, Q = new URLSearchParams(window.OKNO_Q), SCR = Q.get('screen') || '1', S = C.screens[SCR];
+const cv = document.getElementById('c'), dbg = document.getElementById('d');
+const asp = S.mm[0] / S.mm[1], H = +(Q.get('h') || C.renderHeight), W = Math.round(H * asp / 2) * 2;
+cv.width = W; cv.height = H;
+const fit = () => { const k = Math.min(innerWidth / asp, innerHeight); cv.style.height = k + 'px'; cv.style.width = k * asp + 'px'; }; fit(); addEventListener('resize', fit);
+const gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: Q.has('test') });
+if (!gl || !gl.getExtension('EXT_color_buffer_float')) { document.body.textContent = 'Нужен WebGL2 с поддержкой float-буферов'; return; }
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); setTimeout(() => location.reload(), 1500); });
+
+// ---------- GL
+const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(x)); return x; };
+function prog(v, f, at) {
+  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f));
+  at.forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
+  const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i), k = a.name.replace('[0]', ''); u[k] = [gl.getUniformLocation(p, a.name), a.type]; }
+  return { p, u };
+}
+const P = {}; for (const k of ['video', 'temp', 'adv', 'div', 'prs', 'grd', 'fog', 'mix']) P[k] = prog(SH.vs, SH[k], ['p']);
+P.pu = prog(SH.vs, SH.pu, ['p']); P.pt = prog(SH.pv, SH.pf, []);
+const quad = gl.createVertexArray(); gl.bindVertexArray(quad); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+function tex(w, h, f, mip) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); const [i, e, y] = f;
+  gl.texImage2D(gl.TEXTURE_2D, 0, i, w, h, 0, e, y, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t;
+}
+const F8 = [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE], F16 = [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT];
+const fbo = (w, h, f, mip) => { const t = tex(w, h, f, mip), b = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, b); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, b, w, h }; };
+const pair = (w, h, f) => ({ a: fbo(w, h, f), b: fbo(w, h, f), swap() { const x = this.a; this.a = this.b; this.b = x; } });
+function draw(pr, dst, U) {
+  gl.useProgram(pr.p); gl.bindVertexArray(quad); gl.bindFramebuffer(gl.FRAMEBUFFER, dst ? dst.b : null); gl.viewport(0, 0, dst ? dst.w : W, dst ? dst.h : H); let n = 0;
+  for (const k in U) { const u = pr.u[k]; if (!u) continue; const v = U[k];
+    if (u[1] === gl.SAMPLER_2D) { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, v); gl.uniform1i(u[0], n++); }
+    else if (u[1] === gl.INT) gl.uniform1i(u[0], v); else if (u[1] === gl.FLOAT) gl.uniform1f(u[0], v); else if (u[1] === gl.FLOAT_VEC2) gl.uniform2fv(u[0], v); else gl.uniform4fv(u[0], v); }
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+const vh = 288, vw = Math.round(vh * asp), vel = pair(vw, vh, F16), prs = pair(vw, vh, F16), dvg = fbo(vw, vh, F16);
+const mh = Math.round(H / 2), mw = Math.round(W / 2), fog = pair(mw, mh, F16), LA = fbo(W, H, F8, true), LB = fbo(W, H, F8, true);
+const probe = fbo(24, 40, F8), probeBuf = new Uint8Array(24 * 40 * 4), pCopy = prog(SH.vs, `#version 300 es
+precision highp float;in vec2 uv;out vec4 o;uniform sampler2D m;void main(){o=vec4(texture(m,uv).r);}`, ['p']);
+for (const x of [fog.a, fog.b]) { gl.bindFramebuffer(gl.FRAMEBUFFER, x.b); gl.clearColor(1, 0, 0, .5); gl.clear(gl.COLOR_BUFFER_BIT); }
+
+// ---------- источники картинки
+function mkVideo(src) {
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = src;
+  const o = { v, t: tex(2, 2, F8), ok: false, bad: false, seen: -1 };
+  v.addEventListener('loadeddata', () => o.ok = true); v.addEventListener('error', () => o.bad = true);
+  o.up = () => { if (!o.ok || v.readyState < 2 || v.currentTime === o.seen) return; o.seen = v.currentTime; gl.bindTexture(gl.TEXTURE_2D, o.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, v); };
+  o.go = t => { v.currentTime = t || 0; const p = v.play(); if (p) p.catch(() => {}); };
+  return o;
+}
+const crop = v => { const a = v.videoWidth / v.videoHeight; return a > asp ? [(1 - asp / a) / 2, 0, asp / a, 1] : [0, (1 - a / asp) / 2, 1, a / asp]; };
+const mips = l => { gl.bindTexture(gl.TEXTURE_2D, l.t); gl.generateMipmap(gl.TEXTURE_2D); };
+class Obj {
+  constructor(d) { this.d = d; this.a = [mkVideo(d.a), mkVideo(d.a)]; this.b = mkVideo(d.b); this.i = 0; this.b0 = 0; this.on = false; }
+  startA() { this.on = true; this.i = 0; if (!this.a[0].bad) this.a[0].go(0); }
+  stopA() { this.on = false; this.a.forEach(x => x.v.pause()); }
+  drawA(t) {
+    const x = this.a[this.i], y = this.a[1 - this.i];
+    if (!x.ok && !x.bad) return; if (!x.ok) { draw(P.temp, LA, { t, look: 0, seed: this.d.temp, asp, fly: 0 }); return mips(LA); }
+    const X = Math.min(1.2, x.v.duration * .15), left = x.v.duration - x.v.currentTime; let k = 0;
+    if (left < X && y.ok) { if (y.v.paused) y.go(0); k = 1 - left / X; k = k * k * (3 - 2 * k); y.up(); }
+    if (x.v.ended || left < .04) { if (y.ok) { this.i = 1 - this.i; k = 0; if (y.v.paused) y.go(0); y.up(); } else x.go(0); }
+    else if (this.on && x.v.paused) x.go(x.v.currentTime);
+    const c = this.a[this.i], z = this.a[1 - this.i]; c.up();
+    draw(P.video, LA, { t0: c.t, t1: z.t, k, crop: crop(c.v) }); mips(LA);
+  }
+  startB(now) { this.b0 = now; this.held = true; } // первую секунду волны камера ждёт
+  rewind() { if (this.b.ok) { this.b.v.pause(); this.b.v.currentTime = 0; } }
+  get len() { return this.b.ok ? this.b.v.duration : C.tempFlight; }
+  posB(now) { return this.b.ok ? this.b.v.currentTime : now - this.b0; }
+  drawB(t, now) {
+    if (!this.b.ok) { let k = Math.min(1, Math.max(0, (now - this.b0 - 2.5) / (C.tempFlight - 2.5))); k = k * k * (3 - 2 * k); draw(P.temp, LB, { t, look: 1, seed: this.d.temp, asp, fly: k }); return mips(LB); }
+    if (this.held && now - this.b0 > 1) { this.held = false; this.b.go(0); }
+    this.b.up(); draw(P.video, LB, { t0: this.b.t, t1: this.b.t, k: 0, crop: crop(this.b.v) }); mips(LB);
+  }
+}
+const objs = S.objects.map(k => new Obj(C.objects[k])); let cur = 0; objs[0].startA();
+
+// ---------- руки: мышь, сенсор и лидар
+const R0 = C.palmMm / S.mm[1], hands = new Map(); let lastHand = -1e9, lastPos = [asp / 2, .45];
+function hand(id, x, y, now) {
+  if (C.input.flipX) x = 1 - x; if (C.input.flipY) y = 1 - y; if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) { hands.delete(id); return; }
+  const h = hands.get(id), p = [x * asp, 1 - y]; if (h) { h.to = p; h.seen = now; } else hands.set(id, { p: [...p], to: p, v: [0, 0], seen: now, k: 0 });
+}
+const sec = () => performance.now() / 1000;
+const pe = e => { const r = cv.getBoundingClientRect(); hand('p' + e.pointerId, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, sec()); };
+cv.addEventListener('pointermove', pe); cv.addEventListener('pointerdown', pe);
+for (const k of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(k, e => { if (k !== 'pointerup' || e.pointerType !== 'mouse') hands.delete('p' + e.pointerId); });
+if (false) new EventSource('/touch?screen=' + SCR).onmessage = e => { const l = JSON.parse(e.data), t = sec(), ids = new Set(l.map(a => 'l' + a[0])); for (const k of hands.keys()) if (k[0] === 'l' && !ids.has(k)) hands.delete(k); l.forEach(a => hand('l' + a[0], a[1], a[2], t)); };
+
+// ---------- волшебная пыль (состояние считает видеокарта)
+const PW = 256, PH = Math.round(160 * Math.min(2, C.particles)) || 1, F32 = [gl.RGBA32F, gl.RGBA, gl.FLOAT], pva = gl.createVertexArray();
+const mkP = () => { const a = tex(PW, PH, F32), c = tex(PW, PH, F32), b = gl.createFramebuffer(); for (const x of [a, c]) { gl.bindTexture(gl.TEXTURE_2D, x); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, b); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, a, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, c, 0); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); return { a, c, b, w: PW, h: PH }; };
+let pA = mkP(), pB = mkP();
+function dust(U) {
+  if (!C.particles) return; draw(P.pu, pB, { s0: pA.a, s1: pA.c, v: vel.a.t, B: LB.t, asp, ...U }); [pA, pB] = [pB, pA];
+  gl.useProgram(P.pt.p); gl.bindVertexArray(pva); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, pA.a); gl.uniform1i(P.pt.u.s0[0], 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, pA.c); gl.uniform1i(P.pt.u.s1[0], 1);
+  gl.uniform1f(P.pt.u.asp[0], asp); gl.uniform1f(P.pt.u.H[0], H); gl.uniform1f(P.pt.u.t[0], U.t); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); gl.drawArrays(gl.POINTS, 0, PW * PH); gl.disable(gl.BLEND);
+}
+
+// ---------- звук
+const snd = (() => {
+  if (!C.volume || Q.has('mute')) return { hand() {}, play() {}, stop() {} };
+  const ac = new AudioContext(), out = ac.createGain(), lim = ac.createDynamicsCompressor(); out.gain.value = C.volume; out.connect(lim).connect(ac.destination); window.__zvuk = { ac, lim }; const buf = {}, G = C.sound;
+  const load = async (k, u) => { try { buf[k] = await ac.decodeAudioData(await (await fetch(u)).arrayBuffer()); if (k === 'river') loop(k, G.river); if (k === 'hand') h = loop(k, 0); } catch (e) { console.log('нет звука', u); } };
+  let h, song; function loop(k, v) { const s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner(); s.buffer = buf[k]; s.loop = true; g.gain.value = v; s.connect(g).connect(p).connect(out); s.start(); return { g, p, s }; }
+  load('river', M['reka.flac']); load('hand', M['ladon.flac']); load('magic', M['magiya.mp3']); load('fog', M['tuman.mp3']); S.objects.forEach(o => load(o, C.objects[o].music));
+  addEventListener('pointerdown', () => ac.resume()); addEventListener('keydown', () => ac.resume());
+  return {
+    hand(sp, x) { if (!h) return; const t = ac.currentTime; h.g.gain.setTargetAtTime(G.hand * Math.min(1, sp * 1.1), t, sp > .05 ? .07 : .35); h.p.pan.setTargetAtTime((x - .5) * 1.2, t, .1); h.s.playbackRate.setTargetAtTime(.92 + Math.min(.25, sp * .16), t, .15); },
+    play(k, v, dl = 0) { if (!buf[k]) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf[k]; g.gain.value = v; s.connect(g).connect(out); s.start(ac.currentTime + dl); if (S.objects.includes(k)) song = g; },
+    stop() { if (song) song.gain.setTargetAtTime(0, ac.currentTime, 1.1); song = null; },
+  };
+})();
+
+// ---------- сценарий: ожидание → протирание → преображение → пролёт → туман → другой объект
+let st = 'wait', t0 = sec(), open = 0, blend = 0, waveR = 0, waveC = [asp / 2, .5], glow = 0, touched = false, hintT = 4, last = sec(), fps = 60, full = 0;
+const go = (s, now) => { st = s; t0 = now; };
+function measure() {
+  draw(pCopy, probe, { m: fog.a.t }); gl.readPixels(0, 0, 24, 40, gl.RGBA, gl.UNSIGNED_BYTE, probeBuf); let n = 0, k = 0, all = 0;
+  for (let y = 0; y < 40; y++) for (let x = 0; x < 24; x++) { const c = probeBuf[(y * 24 + x) * 4] < 115; all += c; if (y / 40 >= C.reach[0] && y / 40 < C.reach[1]) { k++; n += c; } } open = n / k; full = all / 960;
+}
+let frame = 0;
+function step(now, dt) {
+  frame++; let eH = 0, eR = 0, eO = 0, eA = .00008, spd = 0, back = 0, clear = 0; const ob = objs[cur], hs = new Float32Array(40), hv = new Float32Array(40); let n = 0;
+  for (const [id, h] of hands) {
+    if (now - h.seen > 1.2) { if (id[0] === 'l') { hands.delete(id); continue; } }
+    const a = [...h.p], q = 1 - Math.exp(-dt * 22); h.p[0] += (h.to[0] - h.p[0]) * q; h.p[1] += (h.to[1] - h.p[1]) * q; h.v = [(h.p[0] - a[0]) / dt, (h.p[1] - a[1]) / dt]; const sp = Math.hypot(...h.v);
+    if (sp < .004 || n >= 10) continue; // неподвижная рука ничего не стирает
+    h.k = Math.min(1, h.k + dt * 6); hs.set([...a, ...h.p], n * 4); hv.set([h.v[0], h.v[1], R0, h.k], n * 4); n++; lastHand = now; lastPos = [...h.p]; if (st === 'wait') { go('wipe', now); touched = true; }
+    if (st !== 'fogin' && st !== 'swap') { eH = Math.min(.009, eH + sp * .009); spd = Math.max(spd, sp); }
+  }
+  if (st === 'wait') {
+    back = .25;
+    if (C.hint && now - t0 > hintT) { const k = (now - t0 - hintT) / 3.2; if (k >= 1) hintT = now - t0 + 9; else { // огонёк рисует дугу и чуть приоткрывает стекло
+      const f = u => { const a = 2.5 - u * 1.9; return [asp * .5 + Math.cos(a) * asp * .30, .36 + Math.sin(a) * .13]; }, e = k * k * (3 - 2 * k), a = f(Math.max(0, e - dt * .5)), b = f(e); hs.set([...a, ...b], 0); hv.set([(b[0] - a[0]) / dt, (b[1] - a[1]) / dt, R0 * .55, .5 * Math.sin(k * 3.14)], 0); n = 1; eH = .004; } }
+  } else if (st === 'wipe') {
+    const idle = now - lastHand; if (idle < .4) clear = .10 * open; // чем больше открыто, тем охотнее тает остальное
+    if (idle > C.fogBackAfter) back = 1 / C.fogBackSlow;
+    if (open > C.openShare) { waveC = [...lastPos]; waveR = 0; ob.startB(now); go('magic', now); snd.play('magic', C.sound.magic); snd.play(S.objects[cur], C.sound.music, .7); }
+    else if (idle > C.fogBackAfter + 2 && full < .01) { hintT = 6; go('wait', now); }
+  } else if (st === 'magic') {
+    const k = (now - t0) / 2.8; waveR = Math.pow(Math.min(1, k), 1.35) * 1.35; glow = Math.sin(Math.min(1, k) * 3.14); clear = .15 + k * 1.1;
+    eR = .035 * Math.sin(Math.min(1, k) * 3.14); eO = .10; eA = .0004;
+    if (k >= 1) { blend = 1; glow = 0; ob.stopA(); go('fly', now); }
+  } else if (st === 'fly') { clear = 1.2; eA = .0003; if (now - t0 < 1.2) eO = .05; if (ob.posB(now) > ob.len - 1.2 || now - t0 > ob.len + 5) { go('fogin', now); snd.play('fog', C.sound.fog); snd.stop(); } }
+  else if (st === 'fogin') { const k = (now - t0) / 3.2; back = .12 + k * 1.1; if (k > 1.25) { cur = (cur + 1) % objs.length; objs[cur].startA(); go('swap', now); } }
+  else if (st === 'swap') { back = 1.4; blend = Math.max(0, 1 - (now - t0) / 2); if (blend === 0) { objs.forEach(o => o.rewind()); hintT = 5; lastHand = -1e9; go('wait', now); } }
+
+  snd.hand(spd, lastPos[0] / asp);
+  const wave = [waveC[0], waveC[1], waveR, st === 'magic' ? Math.min(1, (now - t0) * 4) : 0], wipe = st === 'wait' || st === 'wipe' || st === 'magic';
+  draw(P.adv, vel.b, { v: vel.a.t, dt, t: now % 9000, asp, n, hs, hv, wave }); vel.swap();
+  draw(P.div, dvg, { v: vel.a.t, px: [1 / vw, 1 / vh], asp }); for (let i = 0; i < 18; i++) { draw(P.prs, prs.b, { q: prs.a.t, d: dvg.t, px: [1 / vw, 1 / vh] }); prs.swap(); }
+  draw(P.grd, vel.b, { v: vel.a.t, q: prs.a.t, px: [1 / vw, 1 / vh] }); vel.swap();
+  draw(P.fog, fog.b, { m: fog.a.t, v: vel.a.t, dt, t: now % 9000, asp, back, clear, n: wipe ? n : 0, hs, hv }); fog.swap();
+  if (frame % 8 === 0) measure();
+  const t = now % 9000; if (blend < 1) objs[cur].drawA(t);
+  if (st === 'swap') objs[(cur + objs.length - 1) % objs.length].drawB(t, now); else if (st === 'magic' || blend > 0) ob.drawB(t, now);
+  draw(P.mix, null, { A: LA.t, B: LB.t, m: fog.a.t, v: vel.a.t, t, asp, blend, glow, wave, res: [W, H] });
+  dust({ dt, t, n, hs, hv, wave: st === 'magic' ? wave : [...waveC, 9, 0], eH, eR, eA, eO, lift: st === 'fly' ? .03 : .012 });
+}
+const show = () => { const x = objs[0].a[0]; if (x.ok || x.bad || sec() - t0 > 12) cv.style.opacity = 1; else setTimeout(show, 100); }; cv.style.cssText += 'opacity:0;transition:opacity 1.5s'; show();
+function loop() { const now = sec(), dt = Math.min(.05, Math.max(.001, now - last)); fps += (1 / Math.max(.001, now - last) - fps) * .04; last = now; step(now, dt); if (Q.has('debug') && frame % 10 === 0) { dbg.style.display = 'block'; dbg.textContent = `экран ${SCR}  ${W}x${H}\n${fps.toFixed(0)} к/с\n${st}\nобъект ${cur + 1}\nоткрыто ${(open * 100).toFixed(0)}%`; } requestAnimationFrame(loop); }
+window.__okno = { hand: (id, x, y) => hand(id, x, y, sec()), drop: id => hands.delete(id), get s() { return { st, open, full, cur, fps, blend }; } };
+addEventListener('keydown', e => { if (e.code === 'KeyF') document.fullscreenElement ? document.exitFullscreen() : cv.requestFullscreen(); });
+requestAnimationFrame(loop);
+})();
+// Сенсорный монитор: без меню долгого нажатия и масштабирования
+for (const k of ['contextmenu', 'selectstart', 'dragstart', 'gesturestart']) addEventListener(k, e => e.preventDefault());
+addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+// ?menu=1: удержать палец 2 секунды в левом верхнем углу монитора, появится меню (другое окно, выход). На выставке не включать.
+if (new URLSearchParams(location.search).has('menu')) {
+  const m = document.getElementById('m'), by = i => document.getElementById(i); let tm = 0, id = null;
+  const stop = e => { if (e.pointerId === id) { clearTimeout(tm); id = null; } };
+  addEventListener('pointerdown', e => { if (e.clientX < 120 && e.clientY < 120 && id === null) { id = e.pointerId; tm = setTimeout(() => { m.style.display = 'grid'; id = null; }, 2000); } }, true);
+  addEventListener('pointermove', e => { if (e.clientX > 160 || e.clientY > 160) stop(e); }, true); addEventListener('pointerup', stop, true); addEventListener('pointercancel', stop, true);
+  by('mb').onclick = () => m.style.display = 'none'; by('mx').onclick = () => window.close();
+  by('m2').onclick = () => { const q = new URLSearchParams(location.search); q.set('screen', (q.get('screen') || '1') === '1' ? 2 : 1); location.replace('?' + q); };
+}
+
+}
+</script></body></html>
