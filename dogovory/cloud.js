@@ -2,7 +2,7 @@
    Таблица uchet(col, id, data, v), закрытое хранилище uchet. Доступ только у пользователей из uchet_members. */
 (() => {
   const { url: BASE, key: KEY } = window.UCHET;
-  const SS = 'uchet_session', COLS = ['contracts', 'payments', 'files', 'expenses'];
+  const SS = 'uchet_session', COLS = ['contracts', 'payments', 'files', 'expenses', 'personal'];
   const $ = id => document.getElementById(id);
   // Вход хранится только в этой вкладке: сайт «Склад» живёт на том же адресе и не должен его видеть
   let ses = null; try { ses = JSON.parse(sessionStorage.getItem(SS)); } catch {}
