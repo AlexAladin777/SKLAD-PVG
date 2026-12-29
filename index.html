@@ -240,7 +240,7 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
 .us.me{background:light-dark(#111,#e8f0ed);box-shadow:none}
 .gadd{margin-left:8px;width:24px;height:24px;min-height:0;padding:0;border-radius:6px;font-size:16px;line-height:1;vertical-align:middle;color:var(--mut)}.gadd:hover{color:var(--ink);border-color:var(--ink)}
 </style>
-<script>window.BUILD='1798566021';if(location.protocol.startsWith('http'))fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==window.BUILD&&sessionStorage.getItem('vr')!==v){sessionStorage.setItem('vr',v);location.replace(location.pathname+'?v='+v)}}).catch(()=>{});</script>
+<script>window.BUILD='1798566324';if(location.protocol.startsWith('http'))fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==window.BUILD&&sessionStorage.getItem('vr')!==v){sessionStorage.setItem('vr',v);location.replace(location.pathname+'?v='+v)}}).catch(()=>{});</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -1706,7 +1706,7 @@ $('fPres').onchange=e=>{handlePresFile(e.target.files[0]);e.target.value=''};
 $('fEq').onchange=e=>{importEq(e.target.files[0]);e.target.value=''};
 
 function tabNames(){const home=!curHall;$('tPlan').hidden=home;$('tRes').hidden=home;$('tPlan').textContent='Расстановка';$('tRes').textContent='Итоговая таблица'}
-function renderAll(){tabNames();renderPres();renderFound();renderTree();renderEq();if(!$('vRes').hidden)renderRes();if(!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#passList')))renderPassList()}
+function renderAll(){tabNames();if(!curHall&&!$('vHome').hidden){renderHome();return}renderPres();renderFound();renderTree();renderEq();if(!$('vRes').hidden)renderRes();if(!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#passList')))renderPassList()}
 {const R=$('refs');
 R.addEventListener('dragover',ev=>{if(!drag||!curZone)return;ev.preventDefault();ev.dataTransfer.dropEffect='copy';R.classList.add('over')});
 R.addEventListener('dragleave',ev=>{if(!R.contains(ev.relatedTarget))R.classList.remove('over')});
