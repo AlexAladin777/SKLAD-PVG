@@ -240,7 +240,7 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
 .us.me{background:light-dark(#111,#e8f0ed);box-shadow:none}
 .gadd{margin-left:8px;width:24px;height:24px;min-height:0;padding:0;border-radius:6px;font-size:16px;line-height:1;vertical-align:middle;color:var(--mut)}.gadd:hover{color:var(--ink);border-color:var(--ink)}
 </style>
-<script>window.BUILD='1798559706';if(location.protocol.startsWith('http'))fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==window.BUILD&&sessionStorage.getItem('vr')!==v){sessionStorage.setItem('vr',v);location.replace(location.pathname+'?v='+v)}}).catch(()=>{});</script>
+<script>window.BUILD='1798565844';if(location.protocol.startsWith('http'))fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==window.BUILD&&sessionStorage.getItem('vr')!==v){sessionStorage.setItem('vr',v);location.replace(location.pathname+'?v='+v)}}).catch(()=>{});</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -1260,7 +1260,7 @@ async function loadHallSlides(h){
 }
 async function openProject(hid){
   const h=S.halls.find(x=>x.id===hid);if(!h)return renderHome();
-  curHall=hid;if(curZone&&S.zones.find(z=>z.id===curZone)?.hallId!==hid)curZone=null;selPi=null;planBig=false;
+  curHall=hid;setTimeout(tabNames);if(curZone&&S.zones.find(z=>z.id===curZone)?.hallId!==hid)curZone=null;selPi=null;planBig=false;
   $('projName').textContent=h.name;
   tab('work');
   const c=await loadHallSlides(h);
@@ -1286,7 +1286,7 @@ function showWarehouse(){
 function bindAddHallZone(t){t.querySelectorAll('[data-ah]').forEach(b=>b.onclick=()=>ask('Новый зал',[['Название','','n']],v=>{const n=v.n.trim();if(!n)return;const z={id:'z'+uid(),hallId:b.dataset.ah,name:n,slide:null,subsDone:true,partsMerged:true};S.zones.push(z);curZone=z.id;renderAll();persist()}))}
 function newEmptyProject(){ask('Новый пустой проект',[['Название','','n'],['Площадка (необязательно)','','r']],v=>{const n=v.n.trim();if(!n)return;const h={id:'h'+uid(),name:n,room:(v.r||'').trim()};S.halls.push(h);persist();openProject(h.id);toast('Проект создан. Добавьте залы кнопкой «+ зал» или загрузите презентацию')})}
 function hallStats(h){const zs=S.zones.filter(z=>z.hallId===h.id),ids=new Set(zs.map(z=>z.id));let u=0;for(const k in S.as)if(ids.has(S.as[k]))u++;return{z:zs.filter(z=>!z.parent).length,s:zs.filter(z=>z.parent).length,u}}
-function renderHome(){
+function renderHome(){setTimeout(tabNames);
   curHall=null;
   const wh=S.whFile,nEq=S.eq.length,tot=S.eq.reduce((a,e)=>a+(+e.qty||0),0);
   let t='<div class="home"><div class="hrow"><h2>Проекты</h2><span class="hbtns"><button id="bEmptyProj">+ Пустой проект</button><button class="pri" id="bNewProj">+ Новый проект из презентации</button></span></div><div class="pgrid">';
@@ -1705,7 +1705,8 @@ $('fNewProj').onchange=e=>{newProjectFile(e.target.files[0]);e.target.value=''};
 $('fPres').onchange=e=>{handlePresFile(e.target.files[0]);e.target.value=''};
 $('fEq').onchange=e=>{importEq(e.target.files[0]);e.target.value=''};
 
-function renderAll(){renderPres();renderFound();renderTree();renderEq();if(!$('vRes').hidden)renderRes();if(!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#passList')))renderPassList()}
+function tabNames(){const all=!curHall&&S.halls.length>1;$('tPlan').textContent=all?'Расстановка (все проекты)':'Расстановка';$('tRes').textContent=all?'Итоговая таблица (все проекты)':'Итоговая таблица'}
+function renderAll(){tabNames();renderPres();renderFound();renderTree();renderEq();if(!$('vRes').hidden)renderRes();if(!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#passList')))renderPassList()}
 {const R=$('refs');
 R.addEventListener('dragover',ev=>{if(!drag||!curZone)return;ev.preventDefault();ev.dataTransfer.dropEffect='copy';R.classList.add('over')});
 R.addEventListener('dragleave',ev=>{if(!R.contains(ev.relatedTarget))R.classList.remove('over')});
