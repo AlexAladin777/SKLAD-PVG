@@ -238,8 +238,9 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
 .pbar .mini.on,.ptools .mini.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .us{background:light-dark(#fff,#0f1a18);box-shadow:inset 0 0 0 1px light-dark(#c9c9c9,#5a6f69)}
 .us.me{background:light-dark(#111,#e8f0ed);box-shadow:none}
+.gadd{margin-left:8px;width:24px;height:24px;min-height:0;padding:0;border-radius:6px;font-size:16px;line-height:1;vertical-align:middle;color:var(--mut)}.gadd:hover{color:var(--ink);border-color:var(--ink)}
 </style>
-<script>window.BUILD='1798559615';if(location.protocol.startsWith('http'))fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==window.BUILD&&sessionStorage.getItem('vr')!==v){sessionStorage.setItem('vr',v);location.replace(location.pathname+'?v='+v)}}).catch(()=>{});</script>
+<script>window.BUILD='1798559706';if(location.protocol.startsWith('http'))fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==window.BUILD&&sessionStorage.getItem('vr')!==v){sessionStorage.setItem('vr',v);location.replace(location.pathname+'?v='+v)}}).catch(()=>{});</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -1038,7 +1039,7 @@ const ICP={
 const ICR=[['crane',/(^|[^а-яё])кран|козлов|штабел|стел+аж|конвейер/i],['robot',/роборук|робот/i],['smoke',/дым/i],['flip',/табло|перекидн/i],['plat',/платформ/i],['floor',/напольн|кочк/i],['holo',/колб|голограф/i],['cube',/cube|куб/i],['col',/колонн/i],['liana',/лиан|шланг/i],['frame',/рамк/i],['proj',/проектор|пректор|epson|barco|hisense/i],['laptop',/ноутбук/i],['tab',/планшет|pad\b|pad |tab |mediapad|tb-x|xiaoxin/i],['vr',/\bvr\b|meta quest|leap motion/i],['pc',/^пк|пк |ardor|jupiter|msi mag|компьютер|видеокарт/i],['bar',/саундбар/i],['mic',/микрофон/i],['spk',/колонк|акустик|аудио|edifier/i],['cam',/камер|webcam|brio/i],['net',/роутер|wifi|коммутатор|свитч/i],['mount',/креплен|кронштейн/i],['touch',/сенсорн|touch|тач/i],['tv',/телевизор|\bTV\b|^\d+"/i],['mon',/монитор|дисплей/i],['led',/led|светодиод/i]];
 function eqIcon(e){let k='box';for(const [n,r] of ICR)if(r.test(e.name)){k=n;break}if(k==='box'&&/Телевизоры/.test(e.group||''))k='tv';return '<svg class="eqi" viewBox="0 0 24 24" aria-hidden="true">'+ICP[k]+'</svg>'}
 const CATS=[['Сеть, крепления, периферия',/роутер|wifi|мфу|креплен/i],['Телевизоры',/телевизор|\bTV\b|^\d+"\s*(dexp|philips|lg|sony|sumsung|samsung|xiaomi)/i],['Сенсорные рамки',/рамк/i],['Интерактив и спецэффекты',/напольн|роборук|платформ|табло|дым/i],['Сенсорные экраны',/сенсорн|touch/i],['Мониторы и дисплеи',/монитор|дисплей/i],['Проекторы',/проектор|пректор|epson|barco|hisense/i],['Ноутбуки',/ноутбук/i],['Планшеты',/планшет|pad\b|pad |tab |mediapad|tb-x|xiaoxin/i],['VR и трекинг',/\bvr\b|leap motion|контроллер движ/i],['Компьютеры',/^пк|пк |ardor|jupiter|msi mag|компьютер|видеокарт/i],['Звук',/колонк|саундбар|микрофон|аудио/i],['Камеры',/камер|webcam|brio/i],['LED и голография',/колб|cube|куб|колонн|лиан|led.модул|шланг/i],['Такелаж и склад',/кран|штабел|стел|конвейер/i]];
-function catOf(e){const t=e.name+' '+(e.group||'');for(const [c,r] of CATS)if(r.test(e.name)||(c==='Телевизоры'&&/Телевизоры/.test(e.group||'')))return c;return 'Прочее'}
+function catOf(e){if(e.cat)return e.cat;const t=e.name+' '+(e.group||'');for(const [c,r] of CATS)if(r.test(e.name)||(c==='Телевизоры'&&/Телевизоры/.test(e.group||'')))return c;return 'Прочее'}
 const CAT_ORDER=['Телевизоры','Мониторы и дисплеи','Сенсорные экраны','Сенсорные рамки','Проекторы','LED и голография','Интерактив и спецэффекты','Компьютеры','Ноутбуки','Планшеты','VR и трекинг','Звук','Камеры','Сеть, крепления, периферия','Такелаж и склад','Прочее'];
 const catIdx=c=>{const i=CAT_ORDER.indexOf(c);return i<0?99:i};
 const srcOf=g=>(g||'').replace(/^Склад: /,'').replace(/^Проект /,'').replace(/"/g,'').replace(/^Склад ВДК.*$/,'ВДК').replace(/^Есть паспорт, нет в таблице склада$/,'нет на складе').replace(/ \+ запас$/,'');
@@ -1100,7 +1101,7 @@ function renderEq(){
   const cnt={};list.forEach(x=>cnt[x.c]=(cnt[x.c]||0)+1);
   let html='',lastG=null,open=false;
   for(const {e,c:g,sp} of list){
-    if(g!==lastG){if(open)html+='</div>';html+='<div class="eqg">'+esc(g)+' <span>'+cnt[g]+'</span></div><div class="cards">';open=true;lastG=g}
+    if(g!==lastG){if(open)html+='</div>';html+='<div class="eqg">'+esc(g)+' <span>'+cnt[g]+'</span><button class="gadd" data-gadd="'+esc(g)+'" title="Новая позиция в «'+esc(g)+'» (нет на складе, в заявку на закуп)" aria-label="Новая позиция в категории '+esc(g)+'">+</button></div><div class="cards">';open=true;lastG=g}
     const u=used(e),free=e.qty-u,mine=z?inZone(e.id,z.id):0,im=imgOf(e),bq=+e.buy||0;
     html+='<div class="card'+(free||units(e).some(i=>i<0&&!S.as[key(e.id,i)])?'':' out')+(mine?' has':'')+(bq?' hasbuy':'')+'" draggable="true" data-de="'+e.id+'" title="'+esc(e.name+(e.model?'\n'+e.model:''))+'">'+
       '<div class="ph'+(im?' im':'')+'">'+(sp?'<b class="spec">'+esc(sp.l)+'</b>':'')+(im?'<img alt="" loading="lazy" src="'+esc(im)+'">':'<span class="phi">'+eqIcon(e)+'</span>')+'</div>'+
@@ -1144,9 +1145,11 @@ function editEq(eid){
   ask('Позиция оборудования',[['Наименование',e.name,'n'],['Описание / модель',e.model,'m'],['Количество на складе, шт.',String(e.qty),'q'],['Заявка на закуп, шт.',String(e.buy||0),'b'],['Габариты на плане, м (ширина × глубина)',e.w>0?(String(e.w)+' × '+String(e.d)).replace(/\./g,','):'','g']],v=>{if(v.n.trim())e.name=v.n.trim();e.model=v.m.trim();{const g=String(v.g||'').replace(/,/g,'.').match(/([\d.]+)\s*[×xх*]\s*([\d.]+)/i);if(g){e.w=+g[1];e.d=+g[2]}else if(!String(v.g||'').trim()){delete e.w;delete e.d}}{const nb=Math.max(0,Math.min(999,parseInt(v.b)||0));for(let j=nb+1;j<=(e.buy||0);j++){delete S.as[key(eid,-j)];if(S.pos)delete S.pos[key(eid,-j)]}e.buy=nb}renderAll();persist();if(String(e.qty)!==v.q.trim())setQty(eid,v.q)},null,()=>{ask('Удалить «'+e.name+'»'+(used(e)?' и убрать '+used(e)+' шт. из зон':'')+'?',[],()=>{for(const i of units(e))delete S.as[key(eid,i)];S.eq=S.eq.filter(x=>x!==e);renderAll();persist()})});
 }
 const addEqDlg=()=>ask('Новая позиция',[['Наименование','','n'],['Модель / примечание','','m'],['Количество','1','q']],v=>{const n=v.n.trim();if(!n)return;S.eq.push({id:'e'+uid(),name:n,model:v.m.trim(),qty:Math.max(0,parseInt(v.q)||0)});persist();if(curHall)renderAll();else renderHome();toast('Позиция «'+n+'» добавлена на склад')});
-$('bNewBuy').onclick=()=>ask('Новая позиция, которой нет на складе',[['Наименование','','n'],['Модель / описание','','m'],['Сколько нужно, шт.','1','q']],v=>{const n=v.n.trim();if(!n)return;const q=Math.max(1,Math.min(999,parseInt(v.q)||1));
-  const e={id:'e'+uid(),group:'Заявка на закуп',name:n,model:v.m.trim(),qty:0,buy:q,isNew:true};S.eq.push(e);
-  if(curZone)S.as[key(e.id,-1)]=curZone;$('eqSearch').value='';renderAll();persist();toast('«'+n+'» добавлено в заявку на закуп'+(curZone?' и поставлено в «'+zoneName(curZone)+'»':''))});
+function newBuy(cat){ask(cat?'Новая позиция в «'+cat+'» (нет на складе)':'Новая позиция, которой нет на складе',[['Наименование','','n'],['Модель / описание','','m'],['Сколько нужно, шт.','1','q']],v=>{const n=v.n.trim();if(!n)return;const q=Math.max(1,Math.min(999,parseInt(v.q)||1));
+  const e={id:'e'+uid(),group:'Заявка на закуп',name:n,model:v.m.trim(),qty:0,buy:q,isNew:true};if(cat)e.cat=cat;S.eq.push(e);
+  if(curZone)S.as[key(e.id,-1)]=curZone;$('eqSearch').value='';renderAll();persist();toast('«'+n+'» добавлено в заявку на закуп'+(curZone?' и поставлено в «'+zoneName(curZone)+'»':''))})}
+$('bNewBuy').onclick=()=>newBuy();
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-gadd]');if(b){ev.preventDefault();newBuy(b.dataset.gadd)}});
 $('eqSearch').oninput=renderEq;$('eqGroup').onchange=renderEq;
 
 async function importEq(f){
