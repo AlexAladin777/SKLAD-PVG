@@ -232,8 +232,10 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
 #saveSt{display:inline-block;vertical-align:middle;width:8px;height:8px;border-radius:50%;margin-left:6px;background:#aaa;font-size:0;overflow:hidden;color:transparent;cursor:help;opacity:1}#saveSt.ok{background:#34c759}#saveSt.bad{background:#ff3b30}#saveSt.wait{background:#aaa}
 #fdlg .fin{width:min(780px,94vw);max-height:90vh;display:flex;flex-direction:column}#fdlg .fdoc{overflow:auto;padding:4px 16px 14px;border-top:1px solid var(--line);font-size:13px;line-height:1.45;max-height:60vh}#fdlg .fdoc .fdh{font-weight:600;margin:10px 0 6px}#fdlg .fdoc h4{margin:12px 0 4px;font-size:13px}#fdlg .fdoc p{margin:4px 0}#fdlg .fdoc table{border-collapse:collapse;width:100%;margin:6px 0}#fdlg .fdoc td{border:1px solid var(--line);padding:4px 6px;vertical-align:top}#fdlg .fnew{background:#fff4c2;color:#5c4400;padding:6px 8px;border-radius:6px}
 #fdlg .finv{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:12px;color:var(--mut)}#fdlg .finv b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.buyt{display:inline-block;font-size:11px;line-height:1;padding:3px 6px;border-radius:5px;border:1px dashed #c47a00;color:#a86400;background:rgba(255,170,0,.09);white-space:nowrap}[data-theme=dark] .buyt{color:#ffb54d;border-color:#ffb54d}.us.buy{background:transparent!important;border:1.5px dashed #c47a00;box-sizing:border-box}.us.buy.me{background:rgba(196,122,0,.55)!important}.us.buy.ot{background:rgba(196,122,0,.25)!important}.sl.buy{background:transparent;border:1.5px dashed #c47a00;box-sizing:border-box}.card.hasbuy{box-shadow:inset 0 0 0 1px rgba(196,122,0,.35)}#bNewBuy{white-space:nowrap}
+.pi.buyp{outline:1.5px dashed #c47a00;outline-offset:1px}
 </style>
-<script>window.BUILD='1798151275';if(location.protocol.startsWith('http'))fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==window.BUILD&&sessionStorage.getItem('vr')!==v){sessionStorage.setItem('vr',v);location.replace(location.pathname+'?v='+v)}}).catch(()=>{});</script>
+<script>window.BUILD='1798558405';if(location.protocol.startsWith('http'))fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==window.BUILD&&sessionStorage.getItem('vr')!==v){sessionStorage.setItem('vr',v);location.replace(location.pathname+'?v='+v)}}).catch(()=>{});</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -287,7 +289,7 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
   <div class="panel eq">
     <h2>Оборудование</h2><input type="file" id="fEq" accept=".xlsx,.xls,.csv" hidden>
     <p id="cur" class="cur"></p>
-    <div class="eqf"><input id="eqSearch" placeholder="Поиск по оборудованию"><select id="eqGroup" aria-label="Откуда"><option value="">Все склады и проекты</option></select></div>
+    <div class="eqf"><input id="eqSearch" placeholder="Поиск по оборудованию"><button id="bNewBuy" title="Позиции нет на складе, но она нужна в проекте: попадёт в заявку на закуп">+ нет на складе</button><select id="eqGroup" aria-label="Откуда"><option value="">Все склады и проекты</option></select></div>
     <div id="eqList"></div>
   </div>
  </div>
@@ -700,7 +702,7 @@ function planHtml(idx,sl){
     const [eid]=k.split('#'),e=S.eq.find(x=>x.id===eid);if(!e){delete S.pos[k];continue}
     const dm=dimsOf(e),ew=effW(dm,p),w=ew/M*100,ed=effD(dm,p);
     const me=curZone&&under(a,curZone);
-    o+='<div class="pi'+(dm.o?' rd':'')+(dm.sh?' shp':'')+(me?' me':'')+'" data-pk="'+esc(k)+'" style="left:'+(p.x*100)+'%;top:'+(p.y*100)+'%;width:'+w+'%;--hr:'+(ed/ew)+';transform:'+piT(p)+'" title="'+esc(e.name+'\n'+fm(dm.w)+' × '+fm(dm.d)+' м ('+dm.src+') · '+fullName(a))+'">'+(dm.sh?'<svg viewBox="'+SHV[dm.sh]+'" preserveAspectRatio="none">'+SHP[dm.sh]+'</svg>':'')+(dm.env?'<b class="env" style="width:'+(dm.env/dm.w*100)+'%"></b>':'')+'<span>'+esc((specOf(e)||{}).l||'')+'</span></div>';
+    o+='<div class="pi'+(dm.o?' rd':'')+(dm.sh?' shp':'')+(me?' me':'')+(/#-/.test(k)?' buyp':'')+'" data-pk="'+esc(k)+'" style="left:'+(p.x*100)+'%;top:'+(p.y*100)+'%;width:'+w+'%;--hr:'+(ed/ew)+';transform:'+piT(p)+'" title="'+esc(e.name+(/#-/.test(k)?' (заявка на закуп)':'')+'\n'+fm(dm.w)+' × '+fm(dm.d)+' м ('+dm.src+') · '+fullName(a))+'">'+(dm.sh?'<svg viewBox="'+SHV[dm.sh]+'" preserveAspectRatio="none">'+SHP[dm.sh]+'</svg>':'')+(dm.env?'<b class="env" style="width:'+(dm.env/dm.w*100)+'%"></b>':'')+'<span>'+esc((specOf(e)||{}).l||'')+'</span></div>';
   }
   for(const L of (S.labels||[]))if(L.s===idx&&L.h===curHall)o+='<div class="plab'+(selLab===L.id?' sel':'')+'" data-lb="'+L.id+'" style="left:'+(L.x*100)+'%;top:'+(L.y*100)+'%" title="Двойной клик — изменить, Delete — удалить">'+esc(L.t)+'</div>';
   return '<div class="viewer pv'+(planText?' adding':'')+'" data-pv="'+idx+'"><img alt="" src="'+esc(sl.img)+'" draggable="false"><div class="pov">'+o+'</div>'+
@@ -773,9 +775,9 @@ function dropOnPlan(d,ev,idx){
   const x=(ev.clientX-b.left)/b.width,y=(ev.clientY-b.top)/b.height;if(x<0||y<0||x>1||y>1)return false;
   const e=S.eq.find(q=>q.id===d.e);if(!e)return true;S.pos=S.pos||{};
   let n=d.n;
-  if(!n){for(let i=1;i<=e.qty;i++){const k=key(e.id,i),a=S.as[k];if(a&&under(a,curZone)&&!(S.pos[k]&&S.pos[k].s===idx)){n=i;break}}}
-  if(!n){for(let i=1;i<=e.qty;i++)if(!S.as[key(e.id,i)]){n=i;break}}
-  if(!n){toast('Свободных единиц «'+e.name+'» нет');return true}
+  if(!n){for(const i of units(e)){const k=key(e.id,i),a=S.as[k];if(a&&under(a,curZone)&&!(S.pos[k]&&S.pos[k].s===idx)){n=i;break}}}
+  if(!n){for(const i of units(e))if(!S.as[key(e.id,i)]){n=i;break}}
+  if(!n){const cz=curZone;ask('Свободных единиц «'+e.name+'» на складе нет. Добавить одну в заявку на закуп и поставить на план?',[],()=>{e.buy=(e.buy||0)+1;const k=key(e.id,-e.buy);S.as[k]=cz;S.pos=S.pos||{};S.pos[k]={s:idx,x,y,r:0};renderAll();persist();toast('«'+e.name+'» добавлен в заявку на закуп')});return true}
   const k=key(e.id,n);if(!S.as[k]||!under(S.as[k],curZone))S.as[k]=curZone;
   S.pos[k]={s:idx,x,y,r:(S.pos[k]&&S.pos[k].r)||0};selPi=k;
   renderTree();renderEq();persist();toast(e.name+' → на плане');return true;
@@ -857,7 +859,12 @@ const tops=hid=>S.zones.filter(z=>z.hallId===hid&&!z.parent);
 const topOf=zid=>{const z=S.zones.find(z=>z.id===zid);return z?.parent?S.zones.find(x=>x.id===z.parent)||z:z};
 function ownCount(zid){let n=0;for(const k in S.as)if(S.as[k]===zid)n++;return n}
 function zoneCount(zid){return ownCount(zid)+kids(zid).reduce((s,k)=>s+ownCount(k.id),0)}
-function itemsOf(zid){const out=[];for(const e of S.eq){const ns=[];for(let i=1;i<=e.qty;i++)if(S.as[key(e.id,i)]===zid)ns.push(i);if(ns.length)out.push({e,ns})}return out}
+/* units 1..qty are on the warehouse; units -1..-buy are a purchase request («заявка на закуп») */
+function units(e){const a=[];for(let i=1;i<=(+e.qty||0);i++)a.push(i);for(let j=1;j<=(+e.buy||0);j++)a.push(-j);return a}
+const nBuy=ns=>ns.filter(n=>n<0).length;
+const qtyTxt=ns=>{const b=nBuy(ns);return ns.length+(b?' (закуп '+b+')':'')};
+function trimBuy(e){if(e.isNew)return;while((e.buy||0)>0&&!S.as[key(e.id,-e.buy)])e.buy--}
+function itemsOf(zid){const out=[];for(const e of S.eq){const ns=[];for(const i of units(e))if(S.as[key(e.id,i)]===zid)ns.push(i);if(ns.length)out.push({e,ns})}return out}
 function dropZone(id){const z=S.zones.find(z=>z.id===id);if(!z)return;const ids=new Set([id,...kids(id).map(k=>k.id)]);for(const k in S.as)if(ids.has(S.as[k]))delete S.as[k];S.zones=S.zones.filter(x=>!ids.has(x.id));if(ids.has(curZone))curZone=null}
 function zrow(z,sub,work){
   const n=sub?ownCount(z.id):zoneCount(z.id);
@@ -866,7 +873,7 @@ function zrow(z,sub,work){
 }
 function zitems(zid){
   const it=itemsOf(zid);if(!it.length)return '';
-  return '<ul class="zi">'+it.map(i=>'<li draggable="true" data-mv="'+zid+'|'+i.e.id+'" title="Перетащите в другой зал или зону, чтобы перенести"><span>'+eqIcon(i.e)+esc(i.e.name)+(i.ns.length>1?' <span class="mut">× '+i.ns.length+'</span>':'')+'</span><button class="icon" data-rm="'+zid+'|'+i.e.id+'" title="Убрать одну" aria-label="Убрать '+esc(i.e.name)+'">✕</button></li>').join('')+'</ul>';
+  return '<ul class="zi">'+it.map(i=>'<li draggable="true" data-mv="'+zid+'|'+i.e.id+'" title="Перетащите в другой зал или зону, чтобы перенести"><span>'+eqIcon(i.e)+esc(i.e.name)+(i.ns.length>1?' <span class="mut">× '+i.ns.length+'</span>':'')+(nBuy(i.ns)?' <span class="buyt" title="Заявка на закуп">закуп'+(i.ns.length>1?' '+nBuy(i.ns):'')+'</span>':'')+'</span><button class="icon" data-rm="'+zid+'|'+i.e.id+'" title="Убрать одну" aria-label="Убрать '+esc(i.e.name)+'">✕</button></li>').join('')+'</ul>';
 }
 function renderTree(){
   const work=document.body.classList.contains('work');
@@ -897,7 +904,7 @@ function renderTree(){
     e.ondrop=ev=>{ev.preventDefault();e.classList.remove('over');document.body.classList.remove('dragging');const d=drag;drag=null;if(d)placeUnit(d.e,d.n,e.dataset.z,d.from)};
   });
   t.querySelectorAll('[data-mv]').forEach(li=>li.ondragstart=ev=>{ev.stopPropagation();const[zid,eid]=li.dataset.mv.split('|');drag={e:eid,from:zid};document.body.classList.add('dragging')});
-  t.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const[zid,eid]=b.dataset.rm.split('|');const e=S.eq.find(x=>x.id===eid);for(let i=e.qty;i>=1;i--)if(S.as[key(eid,i)]===zid){delete S.as[key(eid,i)];break}renderTree();renderEq();persist()});
+  t.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const[zid,eid]=b.dataset.rm.split('|');const e=S.eq.find(x=>x.id===eid);for(const i of units(e).reverse())if(S.as[key(eid,i)]===zid){delete S.as[key(eid,i)];break}trimBuy(e);renderTree();renderEq();persist()});
   t.querySelectorAll('[data-az]').forEach(b=>b.onclick=()=>{const p=S.zones.find(z=>z.id===b.dataset.az);ask('Новая зона в зале «'+p.name+'»',[['Название','','n']],v=>{const n=v.n.trim();if(!n)return;const k={id:'z'+uid(),hallId:p.hallId,parent:p.id,name:n,slide:null};S.zones.splice(S.zones.indexOf(p)+1+kids(p.id).length,0,k);curZone=k.id;renderAll();persist()})});
   t.querySelectorAll('[data-rz]').forEach(b=>b.onclick=()=>{const z=S.zones.find(z=>z.id===b.dataset.rz);ask(z.parent?'Зона':'Зал',[['Название',z.name,'n'],...(z.parent?[]:[['Проект',z.hallId,'h','hall'],['Площадка (пусто — как у проекта)',z.room||'','r']]),['Слайд с фото (номер)',z.slide||'','s']],v=>{if(v.n.trim())z.name=v.n.trim();if(!z.parent)z.room=(v.r||'').trim();if(v.h){z.hallId=v.h;kids(z.id).forEach(k=>k.hallId=v.h)}z.slide=parseInt(v.s)||null;renderAll();persist()})});
   t.querySelectorAll('[data-dz]').forEach(b=>b.onclick=()=>{const z=S.zones.find(z=>z.id===b.dataset.dz);const n=zoneCount(z.id),k=kids(z.id).length;ask('Удалить '+(z.parent?'зону':'зал')+' «'+z.name+'»'+(k?' и его зоны ('+k+')':'')+'?'+(n?' Освободится единиц: '+n+'.':''),[],()=>{dropZone(z.id);renderAll();persist()})});
@@ -908,9 +915,9 @@ let drag=null;
 /* one unit per drop: a dragged chip moves that unit, a dragged row takes the next free one */
 function placeUnit(eid,n,zid,from){
   const e=S.eq.find(x=>x.id===eid);if(!e)return;
-  if(!n&&from){for(let i=e.qty;i>=1;i--)if(S.as[key(eid,i)]===from){n=i;break}}
-  if(!n){for(let i=1;i<=e.qty;i++)if(!S.as[key(eid,i)]){n=i;break}}
-  if(!n){toast('Свободных единиц «'+e.name+'» нет');return}
+  if(!n&&from){for(const i of units(e).reverse())if(S.as[key(eid,i)]===from){n=i;break}}
+  if(!n){for(const i of units(e))if(!S.as[key(eid,i)]){n=i;break}}
+  if(!n){ask('Свободных единиц «'+e.name+'» на складе нет. Добавить одну в заявку на закуп?',[],()=>{e.buy=(e.buy||0)+1;S.as[key(eid,-e.buy)]=zid;curZone=zid;renderAll();persist();toast('«'+e.name+'» добавлен в заявку на закуп → '+zoneName(zid))});return}
   const was=S.as[key(eid,n)];
   if(was===zid)return;
   S.as[key(eid,n)]=zid;curZone=zid;
@@ -979,8 +986,8 @@ const key=(eid,n)=>eid+'#'+n;
 function fullName(zid){const z=S.zones.find(z=>z.id===zid);if(!z)return'';const hl=S.halls.find(x=>x.id===z.hallId);return (hl?hl.name+' / ':'')+zoneName(zid)}
 function zoneName(zid){const z=S.zones.find(z=>z.id===zid);if(!z)return'';const p=z.parent?S.zones.find(x=>x.id===z.parent):null;return (p?p.name+' / ':'')+z.name}
 function used(e){let n=0;for(let i=1;i<=e.qty;i++)if(S.as[key(e.id,i)])n++;return n}
-function inZone(eid,zid){const e=S.eq.find(x=>x.id===eid);let n=0;if(e)for(let i=1;i<=e.qty;i++)if(S.as[key(eid,i)]===zid)n++;return n}
-function takeOut(eid,zid){const e=S.eq.find(x=>x.id===eid);if(!e)return;for(let i=e.qty;i>=1;i--)if(S.as[key(eid,i)]===zid){delete S.as[key(eid,i)];break}renderTree();renderEq();persist()}
+function inZone(eid,zid){const e=S.eq.find(x=>x.id===eid);let n=0;if(e)for(const i of units(e))if(S.as[key(eid,i)]===zid)n++;return n}
+function takeOut(eid,zid){const e=S.eq.find(x=>x.id===eid);if(!e)return;for(const i of units(e).reverse())if(S.as[key(eid,i)]===zid){delete S.as[key(eid,i)];break}trimBuy(e);renderTree();renderEq();persist()}
 const imgOf=e=>{if(e.img)return e.img;for(const k in (S.pass||{}))if((S.pass[k].eqIds||[]).includes(e.id)&&PIMG[k+':photo'])return PIMG[k+':photo'];return IMGN[e.name]||null};
 /* equipment categories for the board (by name; checked in this order) */
 /* mini monochrome icons by equipment type */
@@ -1063,6 +1070,8 @@ function slotsHtml(e){
     o+='<i class="us '+cls+'"'+st+' data-su="'+e.id+'" data-sn="'+i+'" draggable="'+(a?'true':'false')+'" title="'+esc(tt)+'"></i>';
   }
   if(e.qty>max)o+='<em>+'+(e.qty-max)+'</em>';
+  for(let j=1;j<=Math.min(e.buy||0,max);j++){const a=S.as[key(e.id,-j)];const me=a&&cz&&under(a,cz.id);
+    o+='<i class="us buy'+(a?(me?' me':' ot'):'')+'" data-su="'+e.id+'" data-sn="'+(-j)+'" draggable="'+(a?'true':'false')+'" title="'+esc('Заявка на закуп'+(a?': '+fullName(a):', не расставлена'))+'"></i>'}
   return '<div class="slots">'+o+'</div>';
 }
 function renderEq(){
@@ -1077,18 +1086,18 @@ function renderEq(){
   let html='',lastG=null,open=false;
   for(const {e,c:g,sp} of list){
     if(g!==lastG){if(open)html+='</div>';html+='<div class="eqg">'+esc(g)+' <span>'+cnt[g]+'</span></div><div class="cards">';open=true;lastG=g}
-    const u=used(e),free=e.qty-u,mine=z?inZone(e.id,z.id):0,im=imgOf(e);
-    html+='<div class="card'+(free?'':' out')+(mine?' has':'')+'" draggable="true" data-de="'+e.id+'" title="'+esc(e.name+(e.model?'\n'+e.model:''))+'">'+
+    const u=used(e),free=e.qty-u,mine=z?inZone(e.id,z.id):0,im=imgOf(e),bq=+e.buy||0;
+    html+='<div class="card'+(free||units(e).some(i=>i<0&&!S.as[key(e.id,i)])?'':' out')+(mine?' has':'')+(bq?' hasbuy':'')+'" draggable="true" data-de="'+e.id+'" title="'+esc(e.name+(e.model?'\n'+e.model:''))+'">'+
       '<div class="ph'+(im?' im':'')+'">'+(sp?'<b class="spec">'+esc(sp.l)+'</b>':'')+(im?'<img alt="" loading="lazy" src="'+esc(im)+'">':'<span class="phi">'+eqIcon(e)+'</span>')+'</div>'+
       '<div class="cn">'+eqIcon(e)+esc(e.name)+'</div>'+
-      slotsHtml(e)+'<div class="cf"><span>'+(free?'свободно '+free+' из '+e.qty:'все '+e.qty+' расставлены')+'</span><span class="src">'+esc(srcOf(e.group))+'</span>'+(e.pass?'<span class="pass">паспорт</span>':'')+'</div>'+
+      slotsHtml(e)+'<div class="cf"><span>'+(e.isNew&&!e.qty?'нет на складе':free?'свободно '+free+' из '+e.qty:'все '+e.qty+' расставлены')+'</span>'+(bq?'<span class="buyt" title="Заявка на закуп">закуп '+bq+'</span>':'')+'<span class="src">'+esc(srcOf(e.group))+'</span>'+(e.pass?'<span class="pass">паспорт</span>':'')+'</div>'+
       (mine?'<div class="cz"><button class="mini" data-minus="'+e.id+'" aria-label="Убрать одну отсюда">−</button><b>'+mine+' здесь</b><button class="mini" data-plus="'+e.id+'" aria-label="Добавить ещё одну">+</button></div>':'')+
       (filesOf(e)?'<a class="files" href="'+esc(filesOf(e))+'" data-fe="'+e.id+'" target="_blank" rel="noopener" title="Файлы оборудования: паспорт, фото, чертежи" aria-label="Файлы '+esc(e.name)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5L12 16l2.5-2.5"/></svg></a>':'')+
       '<button class="edit" data-ee="'+e.id+'" title="Изменить позицию и количество" aria-label="Изменить '+esc(e.name)+'">✎</button></div>';
   }
   if(open)html+='</div>';
   const hl=S.halls.length>1?S.halls.map((x,i)=>'<span><i class="sl hl" style="background:'+HALLC[i%HALLC.length]+'"></i>'+esc(x.name)+'</span>').join(''):'';
-  $('eqList').innerHTML=html?'<div class="legend"><span><i class="sl fr"></i>свободна</span><span><i class="sl me"></i>в выбранном месте</span><span><i class="sl ot"></i>в другом месте</span>'+hl+'</div>'+html:'<p class="mut">Ничего не найдено</p>';
+  $('eqList').innerHTML=html?'<div class="legend"><span><i class="sl fr"></i>свободна</span><span><i class="sl me"></i>в выбранном месте</span><span><i class="sl ot"></i>в другом месте</span><span><i class="sl buy"></i>заявка на закуп</span>'+hl+'</div>'+html:'<p class="mut">Ничего не найдено</p>';
   const L=$('eqList');
   L.querySelectorAll('.card').forEach(c=>{
     c.onclick=ev=>{if(ev.target.closest('button,a'))return;addOne(c.dataset.de)};
@@ -1106,6 +1115,7 @@ function clickUnit(eid,n){
   if(!curZone){toast('Сначала выберите зал');return}
   if(a&&!under(a,curZone)){toast('Занята: '+fullName(a));return}
   if(a)delete S.as[k];else S.as[k]=curZone;
+  const ce=S.eq.find(x=>x.id===eid);if(ce)trimBuy(ce);
   renderEq();renderTree();persist();
 }
 function setQty(eid,v){
@@ -1116,9 +1126,12 @@ function setQty(eid,v){
 }
 function editEq(eid){
   const e=S.eq.find(e=>e.id===eid);
-  ask('Позиция оборудования',[['Наименование',e.name,'n'],['Описание / модель',e.model,'m'],['Количество, шт.',String(e.qty),'q'],['Габариты на плане, м (ширина × глубина)',e.w>0?(String(e.w)+' × '+String(e.d)).replace(/\./g,','):'','g']],v=>{if(v.n.trim())e.name=v.n.trim();e.model=v.m.trim();{const g=String(v.g||'').replace(/,/g,'.').match(/([\d.]+)\s*[×xх*]\s*([\d.]+)/i);if(g){e.w=+g[1];e.d=+g[2]}else if(!String(v.g||'').trim()){delete e.w;delete e.d}}renderAll();persist();if(String(e.qty)!==v.q.trim())setQty(eid,v.q)},null,()=>{ask('Удалить «'+e.name+'»'+(used(e)?' и убрать '+used(e)+' шт. из зон':'')+'?',[],()=>{for(let i=1;i<=e.qty;i++)delete S.as[key(eid,i)];S.eq=S.eq.filter(x=>x!==e);renderAll();persist()})});
+  ask('Позиция оборудования',[['Наименование',e.name,'n'],['Описание / модель',e.model,'m'],['Количество на складе, шт.',String(e.qty),'q'],['Заявка на закуп, шт.',String(e.buy||0),'b'],['Габариты на плане, м (ширина × глубина)',e.w>0?(String(e.w)+' × '+String(e.d)).replace(/\./g,','):'','g']],v=>{if(v.n.trim())e.name=v.n.trim();e.model=v.m.trim();{const g=String(v.g||'').replace(/,/g,'.').match(/([\d.]+)\s*[×xх*]\s*([\d.]+)/i);if(g){e.w=+g[1];e.d=+g[2]}else if(!String(v.g||'').trim()){delete e.w;delete e.d}}{const nb=Math.max(0,Math.min(999,parseInt(v.b)||0));for(let j=nb+1;j<=(e.buy||0);j++){delete S.as[key(eid,-j)];if(S.pos)delete S.pos[key(eid,-j)]}e.buy=nb}renderAll();persist();if(String(e.qty)!==v.q.trim())setQty(eid,v.q)},null,()=>{ask('Удалить «'+e.name+'»'+(used(e)?' и убрать '+used(e)+' шт. из зон':'')+'?',[],()=>{for(const i of units(e))delete S.as[key(eid,i)];S.eq=S.eq.filter(x=>x!==e);renderAll();persist()})});
 }
 const addEqDlg=()=>ask('Новая позиция',[['Наименование','','n'],['Модель / примечание','','m'],['Количество','1','q']],v=>{const n=v.n.trim();if(!n)return;S.eq.push({id:'e'+uid(),name:n,model:v.m.trim(),qty:Math.max(0,parseInt(v.q)||0)});persist();if(curHall)renderAll();else renderHome();toast('Позиция «'+n+'» добавлена на склад')});
+$('bNewBuy').onclick=()=>ask('Новая позиция, которой нет на складе',[['Наименование','','n'],['Модель / описание','','m'],['Сколько нужно, шт.','1','q']],v=>{const n=v.n.trim();if(!n)return;const q=Math.max(1,Math.min(999,parseInt(v.q)||1));
+  const e={id:'e'+uid(),group:'Заявка на закуп',name:n,model:v.m.trim(),qty:0,buy:q,isNew:true};S.eq.push(e);
+  if(curZone)S.as[key(e.id,-1)]=curZone;$('eqSearch').value='';renderAll();persist();toast('«'+n+'» добавлено в заявку на закуп'+(curZone?' и поставлено в «'+zoneName(curZone)+'»':''))});
 $('eqSearch').oninput=renderEq;$('eqGroup').onchange=renderEq;
 
 async function importEq(f){
@@ -1152,7 +1165,7 @@ function rows(){
 }
 let resSheet=0;
 function renderRes(){
-  const sheets=[['По проектам, залам и зонам',flat(),[20,28,9,28,7,44,30,8]],['Сводка',summary(),[30,44,40,8,8,12,10]]];
+  const sheets=[['По проектам, залам и зонам',flat(),[20,28,9,28,7,44,30,8,12]],['Сводка',summary(),[30,44,40,8,10,12,10,12]],['Заявка на закуп',buyList(),[44,40,10,60]]];
   const [nm,aoa,cw]=sheets[resSheet];
   const L=i=>String.fromCharCode(65+i);
   let t='<div class="xl"><table><colgroup><col class="rn">'+cw.map(w=>'<col style="width:'+Math.round(w*7.2)+'px">').join('')+'</colgroup><thead><tr><th class="rn"></th>'+cw.map((_,i)=>'<th>'+L(i)+'</th>').join('')+'</tr></thead><tbody>';
@@ -1164,22 +1177,25 @@ function renderRes(){
 }
 const roomOf=(z,h)=>(z&&z.room)||(h&&h.room)||'';
 function flat(){
-  const a=[['Проект','Зал','Схема (слайд)','Зона','Слайд','Оборудование','Описание','Кол-во']];
+  const a=[['Проект','Зал','Схема (слайд)','Зона','Слайд','Оборудование','Описание','Кол-во','В т. ч. заявка на закуп']];
   for(const r of rows()){const t=r.sz||r.z;const base=[r.h.name,r.z.name,(r.h.id===curHall&&zonePlanSlide(r.z))||r.h.plan||'',r.sz?r.sz.name:'',t.slide||''];
-    if(!r.items.length){if(r.sz||!kids(r.z.id).length)a.push([...base,'—','',0])}
-    for(const i of r.items)a.push([...base,i.e.name,i.e.model,i.ns.length])}
+    if(!r.items.length){if(r.sz||!kids(r.z.id).length)a.push([...base,'—','',0,''])}
+    for(const i of r.items)a.push([...base,i.e.name,i.e.model,i.ns.length,nBuy(i.ns)||''])}
   return a;
 }
-function summary(){return[['Раздел','Оборудование','Описание','Паспорт','Всего','Расставлено','Свободно'],...S.eq.map(e=>{const u=used(e);return[e.group||'',e.name,e.model,e.pass?'есть':'',e.qty,u,e.qty-u]})]}
+function summary(){return[['Раздел','Оборудование','Описание','Паспорт','Всего на складе','Расставлено','Свободно','Заявка на закуп'],...S.eq.map(e=>{const u=used(e);return[e.group||'',e.name,e.model,e.pass?'есть':'',e.qty,u,e.qty-u,(+e.buy||0)||'']})]}
+function buyList(){const a=[['Оборудование','Описание','Кол-во к закупу','Где стоит (проект / зал / зона)']];for(const e of S.eq){if(!(+e.buy))continue;const where={};for(let j=1;j<=e.buy;j++){const z=S.as[key(e.id,-j)];const t=z?fullName(z):'не расставлено';where[t]=(where[t]||0)+1}
+  a.push([e.name,e.model||'',+e.buy,Object.entries(where).map(([k,v])=>k+(v>1?' × '+v:'')).join('; ')])}return a}
 $('bCopy').onclick=async()=>{const t=flat().map(r=>r.join('\t')).join('\n');try{await navigator.clipboard.writeText(t);toast('Таблица скопирована, вставьте в Excel')}catch(e){toast('Браузер не дал скопировать')}};
 $('bXlsx').onclick=async()=>{
   try{
     const dl=await window.claude?.use?.('downloads');
     await loadScript(XL);
     const wb=XLSX.utils.book_new();
-    const s1=XLSX.utils.aoa_to_sheet(flat());s1['!cols']=[{wch:20},{wch:28},{wch:9},{wch:28},{wch:7},{wch:44},{wch:30},{wch:8}];s1['!autofilter']={ref:s1['!ref']};
-    const s2=XLSX.utils.aoa_to_sheet(summary());s2['!cols']=[{wch:30},{wch:44},{wch:40},{wch:8},{wch:8},{wch:12},{wch:10}];
+    const s1=XLSX.utils.aoa_to_sheet(flat());s1['!cols']=[{wch:20},{wch:28},{wch:9},{wch:28},{wch:7},{wch:44},{wch:30},{wch:8},{wch:12}];s1['!autofilter']={ref:s1['!ref']};
+    const s2=XLSX.utils.aoa_to_sheet(summary());s2['!cols']=[{wch:30},{wch:44},{wch:40},{wch:8},{wch:10},{wch:12},{wch:10},{wch:12}];
     XLSX.utils.book_append_sheet(wb,s1,'По залам и зонам');XLSX.utils.book_append_sheet(wb,s2,'Сводка');
+    {const bl=buyList();if(bl.length>1){const s3=XLSX.utils.aoa_to_sheet(bl);s3['!cols']=[{wch:44},{wch:40},{wch:10},{wch:60}];XLSX.utils.book_append_sheet(wb,s3,'Заявка на закуп')}}
     const data=new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'}));
     const d=new Date();const p=n=>String(n).padStart(2,'0');
     const fn='Расстановка_оборудования_'+p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+d.getFullYear()+'.xlsx';const blob=new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
@@ -1523,11 +1539,11 @@ async function exportPdf(){
     await drawPlan(idx,{x:M,y,w:W-2*M,h:560},new Set(ids),num);y+=580;
     font(16);g.fillStyle='#888';g.fillText((zonePlanSlide(z)?'':'Своей планировки у зала в презентации нет, показан общий план. ')+'Красным — оборудование зала в масштабе'+(S.scaleSrc&&S.scaleSrc[idx]==='grid'?' (по метровой сетке)':'')+'. Номера на плане соответствуют строкам таблицы.',M,y);y+=34;
     table([{t:'№',w:60},{t:'Зона',w:250},{t:'Оборудование',w:470},{t:'Характеристики',w:610},{t:'Кол-во',w:90,num:1},{t:'Габариты, м',w:154}],
-      items.map((it,i)=>{const dm=dimsOf(it.e),sz=S.zones.find(q=>q.id===it.zid);return{v:[String(num[it.e.id]),sz&&sz.parent?sz.name:'—',it.e.name,charOf(it.e),String(it.ns.length),fm(dm.w)+' × '+fm(dm.d)],band:i%2}}),z.name);
+      items.map((it,i)=>{const dm=dimsOf(it.e),sz=S.zones.find(q=>q.id===it.zid);return{v:[String(num[it.e.id]),sz&&sz.parent?sz.name:'—',it.e.name,charOf(it.e),qtyTxt(it.ns),fm(dm.w)+' × '+fm(dm.d)],band:i%2}}),z.name);
   }
   // full list
   newPage('Список оборудования по залам и зонам');
-  const all=[];for(const z of zones){const ids=[z.id,...kids(z.id).map(k=>k.id)];for(const id of ids){const sz=S.zones.find(q=>q.id===id);for(const it of itemsOf(id))all.push({v:[z.name,sz.parent?sz.name:'—',it.e.name,charOf(it.e),String(it.ns.length)]})}}
+  const all=[];for(const z of zones){const ids=[z.id,...kids(z.id).map(k=>k.id)];for(const id of ids){const sz=S.zones.find(q=>q.id===id);for(const it of itemsOf(id))all.push({v:[z.name,sz.parent?sz.name:'—',it.e.name,charOf(it.e),qtyTxt(it.ns)]})}}
   if(all.length)table([{t:'Зал',w:280},{t:'Зона',w:250},{t:'Оборудование',w:460},{t:'Характеристики',w:554},{t:'Кол-во',w:90,num:1}],all.map((r,i)=>({...r,band:i%2})),'Список оборудования по залам и зонам');
   else{font(20);g.fillStyle='#888';g.fillText('Оборудование пока не расставлено',M,y)}
   // passports: drawings and photos of complex equipment used in the project
