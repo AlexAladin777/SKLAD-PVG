@@ -234,8 +234,12 @@ body.planbig .grid>.panel:not(.eq):not(.pres){z-index:60;overflow:visible}body.p
 #fdlg .finv{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:12px;color:var(--mut)}#fdlg .finv b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
 .buyt{display:inline-block;font-size:11px;line-height:1;padding:3px 6px;border-radius:5px;border:1px dashed #c47a00;color:#a86400;background:rgba(255,170,0,.09);white-space:nowrap}[data-theme=dark] .buyt{color:#ffb54d;border-color:#ffb54d}.us.buy{background:transparent!important;border:1.5px dashed #c47a00;box-sizing:border-box}.us.buy.me{background:rgba(196,122,0,.55)!important}.us.buy.ot{background:rgba(196,122,0,.25)!important}.sl.buy{background:transparent;border:1.5px dashed #c47a00;box-sizing:border-box}.card.hasbuy{box-shadow:inset 0 0 0 1px rgba(196,122,0,.35)}#bNewBuy{white-space:nowrap}
 .pi.buyp{outline:1.5px dashed #c47a00;outline-offset:1px}
+.pbar,.ptools .mini,.pbar .mini,.pcal .mini,.bigx,#refs.big,.rh{background:light-dark(#fff,#16241f);color:var(--ink)}
+.pbar .mini.on,.ptools .mini.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.us{background:light-dark(#fff,#0f1a18);box-shadow:inset 0 0 0 1px light-dark(#c9c9c9,#5a6f69)}
+.us.me{background:light-dark(#111,#e8f0ed);box-shadow:none}
 </style>
-<script>window.BUILD='1798558405';if(location.protocol.startsWith('http'))fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==window.BUILD&&sessionStorage.getItem('vr')!==v){sessionStorage.setItem('vr',v);location.replace(location.pathname+'?v='+v)}}).catch(()=>{});</script>
+<script>window.BUILD='1798559615';if(location.protocol.startsWith('http'))fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==window.BUILD&&sessionStorage.getItem('vr')!==v){sessionStorage.setItem('vr',v);location.replace(location.pathname+'?v='+v)}}).catch(()=>{});</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -365,7 +369,18 @@ function norm(s){s=s&&typeof s==='object'?s:{};s.halls=Array.isArray(s.halls)?s.
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
 
 /* ---------- persistence ---------- */
+let undoS=[],redoS=[],lastJ=null,lastT=0,undoing=false;
+function histMark(){lastJ=JSON.stringify(S)}
+function histPush(){if(undoing)return;const j=JSON.stringify(S);if(lastJ==null){lastJ=j;return}if(j===lastJ)return;const now=Date.now();if(now-lastT>700||!undoS.length){undoS.push(lastJ);if(undoS.length>80)undoS.shift()}lastT=now;redoS=[];lastJ=j}
+function histGo(back){const from=back?undoS:redoS,to=back?redoS:undoS;if(!from.length){toast(back?'Нечего отменять':'Нечего возвращать');return}
+  to.push(JSON.stringify(S));const j=from.pop();S=norm(JSON.parse(j));lastJ=j;lastT=0;
+  if(curZone&&!S.zones.find(z=>z.id===curZone))curZone=null;
+  undoing=true;try{persist()}finally{undoing=false}renderAll();toast(back?'Отменено (Ctrl+Y — вернуть)':'Возвращено')}
+addEventListener('keydown',ev=>{if(!(ev.ctrlKey||ev.metaKey)||ev.altKey)return;const k=ev.code;
+  if(/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')||document.querySelector('dialog[open]'))return;
+  if(k==='KeyZ'&&!ev.shiftKey){ev.preventDefault();histGo(true)}else if(k==='KeyY'||(k==='KeyZ'&&ev.shiftKey)){ev.preventDefault();histGo(false)}});
 function persist(){
+  histPush();
   try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
   window.claude?.hot?.snapshot?.(()=>({cz:curZone,cs:curSlide}));
   if(window.WEB){if(window.SYNC)window.SYNC.push(S);else $('saveSt').textContent='· сохранено в этом браузере';return}
@@ -387,7 +402,7 @@ function boot(){
   initCaps();
 }
 async function initCaps(){
-  if(window.WEB){$('saveSt').textContent='· сохранено в этом браузере';if(window.SYNC)window.SYNC.start(()=>S,d=>{S=norm(d);migrateEq();mergeDups();if(curZone&&!S.zones.find(z=>z.id===curZone))curZone=null;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}renderAll()},t=>$('saveSt').textContent=t);if(!slides.length&&S.pres)loadPresFromAsset();return}
+  if(window.WEB){$('saveSt').textContent='· сохранено в этом браузере';if(window.SYNC)window.SYNC.start(()=>S,d=>{S=norm(d);migrateEq();mergeDups();histMark();if(curZone&&!S.zones.find(z=>z.id===curZone))curZone=null;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}renderAll()},t=>$('saveSt').textContent=t);if(!slides.length&&S.pres)loadPresFromAsset();return}
   try{assets=await window.claude?.use?.('assets')}catch(e){assets=null}
   try{db=await window.claude?.use?.('db')}catch(e){db=null}
   if(!db){$('saveSt').textContent='· сохранено в этом браузере';migrateProjects();if(curHall)openProject(curHall);else if(S.zones.length)renderHome();else if(S.pres)loadPresFromAsset();return}
